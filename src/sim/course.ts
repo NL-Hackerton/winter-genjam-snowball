@@ -79,13 +79,19 @@ export function touchesRect(x: number, y: number, radius: number, rect: Region) 
   return dx * dx + dy * dy <= radius * radius
 }
 
-export function heatDirection(course: Course, x: number, y: number, radius: number) {
+export function heatContact(course: Course, x: number, y: number, radius: number) {
   for (const rect of course.regions) {
     if (rect.kind !== 'heat' || !touchesRect(x, y, radius, rect)) continue
-    if (rect.top === CEILING_Y) return 1
-    if (rect.bottom === FLOOR_Y) return -1
     // A divider has two exits. Break an exact tie toward the upper lane.
-    return y - rect.top <= rect.bottom - y ? -1 : 1
+    const down = rect.top === CEILING_Y || (rect.bottom !== FLOOR_Y && y - rect.top > rect.bottom - y)
+    return {
+      direction: down ? 1 : -1,
+      x: Math.max(rect.left, Math.min(x, rect.right)),
+      y: Math.max(rect.top, Math.min(y, rect.bottom)),
+    }
   }
-  return 0
+}
+
+export function heatDirection(course: Course, x: number, y: number, radius: number) {
+  return heatContact(course, x, y, radius)?.direction ?? 0
 }

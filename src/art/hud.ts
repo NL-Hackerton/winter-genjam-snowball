@@ -43,7 +43,7 @@ export function snowMeter({ grams, y, recovery }: OrderState) {
   }
 }
 
-export function snowball(c: Pen, state: OrderState) {
+export function snowball(c: Pen, state: OrderState, wince = false) {
   const { snow, ring, text, x, y, flash } = snowMeter(state)
   c.save()
   c.translate(x, state.y)
@@ -52,12 +52,16 @@ export function snowball(c: Pen, state: OrderState) {
   c.save()
   c.scale(snow / ring, snow / ring)
   path(c, 'M-27 1Q-17 26 11 22Q-17 36 -27 1', mint)
-  for (const eye of [1, 16]) {
-    dot(c, eye, -4, 3.8, plum, 6.8)
-    dot(c, eye - 1, -7, 1.2, cream)
+  if (wince) {
+    path(c, 'M-5 -10L4 -5L-5 0M21 -10L12 -5L21 0M3 12Q8 5 14 12', '', plum, 3)
+  } else {
+    for (const eye of [1, 16]) {
+      dot(c, eye, -4, 3.8, plum, 6.8)
+      dot(c, eye - 1, -7, 1.2, cream)
+    }
+    path(c, 'M4 7Q9 13 14 6', '', plum, 2.5)
   }
   dot(c, -8, 4, 5, peach, 2.8)
-  path(c, 'M4 7Q9 13 14 6', '', plum, 2.5)
   star(c, -14, -13, 7, mint)
   c.restore()
 
@@ -76,8 +80,11 @@ export function snowball(c: Pen, state: OrderState) {
   c.stroke()
   c.restore()
 
+  c.save()
+  c.resetTransform() // The percentage follows height, never the world's shake.
   box(c, x - 36, y - 15, 72, 30, plum, 10)
   label(c, text, x, y, 15, state.grams > START_G ? mint : cream)
+  c.restore()
 }
 
 function progress(route: Route, distance: number) {

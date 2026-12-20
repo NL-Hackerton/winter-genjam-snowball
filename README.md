@@ -20,3 +20,5 @@ Only Next and Finish [settle an order](docs/issues/2.4.md). Retry keeps the best
 [Flight controls](docs/issues/2.5.md) sample Space, the primary mouse button or one captured touch each tick. Escape or focus loss pauses flight. Use Space to resume or R to retry, then press again to launch. The [M2 browser check](scripts/check-controls.mjs) compares all three inputs and times ten retries each from flight and results.
 
 The [M3 soda fountain and HUD](docs/PLAN.md#m3-juice-and-audio) use code-drawn shapes and lettering. Run `npm run test:browser` to reproduce the [seven visual checks](docs/issues/3.1.md#visual-review), including the cream edge beyond the fixed 100% ring in the second Diner draft.
+
+The same check captures [thrust, packing and impact](docs/issues/3.2.md#visual-review) and replays a two-hit Diner flight with and without effects. Append `?effects=off` to skip particles, hit-stop and shake when comparing runs by active tick.

@@ -1,16 +1,19 @@
 import Phaser from 'phaser'
 import { customer } from './art/customer'
+import { FlightEffects } from './art/effects'
 import { backBar, course } from './art/fountain'
 import { contains, hud, pause, ready, retry, snowball } from './art/hud'
 import { headline, plum } from './art/ink'
 import { bindControls, type Point } from './controls'
 import { showMenu, type MenuAction, type Screen } from './results'
 import { resolveResult, startShift } from './sim/campaign'
+import { HIT_STOP_MS } from './sim/constants'
 import { advanceFrame } from './sim/order'
 import { campaign, flat } from './sim/routes'
 import { setupTuning } from './tuning'
 
-const tuningMode = new URLSearchParams(location.search).has('tune')
+const params = new URLSearchParams(location.search)
+const tuningMode = params.has('tune')
 if (tuningMode) document.querySelector<HTMLFormElement>('#tuning')!.hidden = false
 
 class Flight extends Phaser.Scene {
@@ -21,6 +24,7 @@ class Flight extends Phaser.Scene {
   private resumedAt?: number
   private surface!: Phaser.Textures.CanvasTexture
   private bar!: HTMLCanvasElement
+  private effects?: FlightEffects
 
   private get route() {
     return tuningMode ? flat : campaign[this.shift.portions.length]
@@ -87,10 +91,8 @@ class Flight extends Phaser.Scene {
 
   private openMenu(screen: Screen) {
     const c = this.surface.context
-    if (screen === 'pause') {
-      course(c, this.bar, this.route, this.shift.frame.order)
-      snowball(c, this.shift.frame.order)
-    } else c.drawImage(this.bar, 0, 0)
+    if (screen === 'pause' || (screen === 'result' && this.effects?.steam)) this.drawWorld()
+    else c.drawImage(this.bar, 0, 0)
     this.menu = showMenu(c, this.shift, screen)
     this.game.canvas.setAttribute('aria-label', this.menu.description)
     this.surface.refresh()
@@ -116,6 +118,7 @@ class Flight extends Phaser.Scene {
     this.panel?.retry()
     this.shift = action === 'again' ? startShift(this.shift.bests) : resolveResult(this.shift, action)
     if (this.shift.portions.length === campaign.length) {
+      this.effects = undefined
       this.openMenu('result')
     } else {
       this.drawReady()
@@ -123,6 +126,7 @@ class Flight extends Phaser.Scene {
   }
 
   private drawReady() {
+    this.effects = params.get('effects') === 'off' ? undefined : new FlightEffects()
     this.resumedAt = undefined
     const { dataset } = this.game.canvas
     dataset.seed = String(this.route.seed)
@@ -131,17 +135,49 @@ class Flight extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
-    if (this.menu) return
     const { phase } = this.shift.frame.order
-    if (phase !== 'running' && !(phase === 'ready' && this.controls.active)) return
+    if (phase === 'melted' || phase === 'finished') {
+      // Results are actionable immediately while the last steam dissipates.
+      if (this.effects?.steam) {
+        this.effects.advance(delta)
+        this.drawOrder()
+      }
+      return
+    }
+    if (this.menu || (phase === 'ready' && !this.controls.active)) return
 
     // The first frame can span a suspended tab. Only count time since Resume.
     if (this.resumedAt !== undefined) {
       delta = Math.min(delta, Math.max(0, time - this.resumedAt))
       this.resumedAt = undefined
     }
-    this.shift.frame = advanceFrame(this.shift.frame, delta, this.controls.sample, this.panel?.run, this.route)
+    this.effects?.advance(delta)
+    const run = this.panel?.run
+    this.shift.frame = advanceFrame(this.shift.frame, delta, this.controls.sample, {
+      tuning: run?.tuning,
+      hitStopMs: this.effects && HIT_STOP_MS,
+      onTick: (held, state, remainingMs) => {
+        run?.onTick(held, state)
+        this.effects?.emit(held, state, remainingMs)
+      },
+    }, this.route)
     this.drawOrder()
+  }
+
+  private drawWorld() {
+    const c = this.surface.context
+    const state = this.shift.frame.order
+    const offset = this.effects?.shake
+    c.save()
+    if (offset && (offset.x || offset.y)) {
+      c.fillStyle = plum
+      c.fillRect(0, 0, c.canvas.width, c.canvas.height)
+      c.translate(offset.x, offset.y)
+    }
+    course(c, this.bar, this.route, state)
+    this.effects?.draw(c, state)
+    if (state.grams > 0) snowball(c, state, !!this.effects && state.hit)
+    c.restore()
   }
 
   private drawOrder() {
@@ -155,13 +191,13 @@ class Flight extends Phaser.Scene {
     dataset.tick = String(tick)
     dataset.y = String(y)
     dataset.grams = String(grams)
+    dataset.hits = String(this.effects?.hits ?? 0)
     const c = this.surface.context
     if (phase === 'finished' || phase === 'melted') {
       this.controls.clear()
       if (!this.panel) return this.openMenu('result')
     }
-    course(c, this.bar, route, state)
-    if (grams > 0) snowball(c, state)
+    this.drawWorld()
     if (phase === 'running') hud(c, route, state)
     else if (phase === 'ready') {
       ready(c, route)

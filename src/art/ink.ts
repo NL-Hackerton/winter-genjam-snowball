@@ -59,7 +59,7 @@ const strokes: Record<string, string> = {
   '6': 'M7 0Q0 0 0 8Q0 12 4 12T8 8Q8 5 4 5T0 8', '7': 'M0 0H8L2 12',
   '8': 'M4 6Q0 6 0 3T4 0T8 3T4 6Q0 6 0 9T4 12T8 9T4 6',
   '9': 'M1 12Q8 12 8 4Q8 0 4 0T0 4Q0 7 4 7T8 4',
-  '+': 'M0 6H8M4 2V10', '%': 'M0 12L8 0M1 1V3M7 9V11', '/': 'M0 12L8 0', '·': 'M4 5V7',
+  '+': 'M0 6H8M4 2V10', '-': 'M0 6H8', '%': 'M0 12L8 0M1 1V3M7 9V11', '/': 'M0 12L8 0', '·': 'M4 5V7',
   '[': 'M6 0H2V12H6', ']': 'M2 0H6V12H2', '×': 'M1 3L7 9M7 3L1 9',
 }
 const letters = new Map<string, Path2D>()

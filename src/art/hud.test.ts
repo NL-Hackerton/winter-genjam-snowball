@@ -15,7 +15,7 @@ vi.mock('./ink', async importOriginal => ({
 const ring = vi.fn()
 const strokes: string[] = []
 const pen = {
-  save() {}, restore() {}, translate() {}, scale() {}, clip() {}, beginPath() {}, setLineDash() {},
+  save() {}, restore() {}, translate() {}, resetTransform() {}, scale() {}, clip() {}, beginPath() {}, setLineDash() {},
   arc: ring, stroke() { strokes.push(pen.strokeStyle as string) },
 } as unknown as Pen
 

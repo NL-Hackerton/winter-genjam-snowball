@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkControls, checkRestarts } from './check-controls.mjs'
+import { advanceActive, checkImpact } from './check-impact.mjs'
 
 // Check the composited frame, including anything that might obscure the ball.
 // The Diner rim is less than a pixel wide, so allow antialiasing at both edges.
@@ -66,12 +67,13 @@ try {
     await page.clock.runFor(2000)
     assert.equal(await canvas.getAttribute('data-tick'), '0')
 
-    const capture = async name => {
+    const capture = async (name, issue = '3.1') => {
       const clip = await canvas.boundingBox()
       assert.deepEqual([clip.width, clip.height], [960, 540])
-      return page.screenshot({ clip, path: `docs/captures/3.1/${name}.png` })
+      return page.screenshot({ clip, path: `docs/captures/${issue}/${name}.png` })
     }
     await capture('diner')
+    await checkImpact(page, canvas, capture)
     const flight = () => canvas.evaluate(({ dataset }) => ({
       tick: Number(dataset.tick), y: Number(dataset.y), grams: Number(dataset.grams),
     }))
@@ -109,7 +111,7 @@ try {
     }
     // Skip frames between changes of input, keeping each span at a whole
     // number of milliseconds so the game samples the same ticks.
-    const flyTrace = async (name, { changeAt, held, captureTick }) => {
+    const flyTrace = async (name, { changeAt, held, captureTick, effects }) => {
       const { inputs } = JSON.parse(await readFile(`docs/traces/${name}.json`, 'utf8'))
       if (changeAt !== undefined) inputs.fill(held, changeAt)
       for (let i = 0; i < inputs.length;) {
@@ -118,14 +120,17 @@ try {
         if (i < captureTick && captureTick < end) end = captureTick
         if (inputs[i]) await page.keyboard.down('Space')
         else await page.keyboard.up('Space')
-        await page.clock.fastForward((end - i) * 1000 / 60)
+        const ms = (end - i) * 1000 / 60
+        if (effects) await advanceActive(page, canvas, ms)
+        else await page.clock.fastForward(ms)
         if (end === captureTick) {
           const state = await canvas.evaluate(c => JSON.parse(c.dataset.state))
           assert.equal(state.tick, end)
           if (name === 'diner-recovery') {
             assert.equal(state.recovery.draftId, 'draft-3-1')
             assert.ok(state.tick <= 1200 && state.grams > 100)
-            await checkGrowth(page, await capture('diner-growth'), state.y)
+            const image = effects ? await capture('packing', '3.2') : await capture('diner-growth')
+            await checkGrowth(page, image, state.y)
             console.log(`Diner draft two, tick ${end}, ${state.grams.toFixed(2)} g`)
           } else {
             assert.ok(state.distance >= 2200 && state.distance < 2800)
@@ -138,11 +143,35 @@ try {
       assert.equal((await flight()).tick, 2700)
     }
     const advance = () => canvas.dblclick({ position: { x: 574, y: 342 } })
+    const reachBanquet = async () => {
+      await advance()
+      await checkReady(2)
+      await capture('foundry')
+      await canvas.click()
+      await page.clock.fastForward(45000)
+      assert.match(await result(), /Melted · 0 g/)
+      await page.keyboard.press('Space')
+      await checkReady(3)
+      await capture('banquet')
+    }
     await page.clock.fastForward(45000)
     assert.match(await result(), /Melted · 0 g/)
     await canvas.click({ position: { x: 354, y: 342 } })
     await checkReady(1)
     await checkControls(page, canvas)
+    const serving = () => canvas.evaluate(c => ({
+      order: c.dataset.order, seed: c.dataset.seed, state: JSON.parse(c.dataset.state),
+      score: c.getAttribute('aria-label').split('\n')[0],
+    }))
+    await flyTrace('diner-recovery', { changeAt: 2565, held: true, captureTick: 807, effects: true })
+    assert.equal(await canvas.getAttribute('data-hits'), '2')
+    const withEffects = await serving()
+    await reachBanquet()
+    await checkRestarts(page, canvas)
+    // Reproduce the original 3.1 captures and tick timings without particles or hit-stop.
+    await page.setContent(`<iframe width="960" height="540" src="${url}?effects=off"></iframe>`)
+    await canvas.waitFor({ timeout: 10000 })
+    await checkReady(1)
     await flyTrace('diner-recovery', { captureTick: 807 })
     assert.match(await result(), /Served · 62 g/)
     await page.keyboard.press('r')
@@ -150,16 +179,9 @@ try {
     // Hold through the Diner finish and coast through the Banquet finish.
     await flyTrace('diner-recovery', { changeAt: 2565, held: true })
     assert.match(await result(), /Served · 42 g.*Best 62 g/s)
-    await advance()
-    await checkReady(2)
-    await capture('foundry')
-    await canvas.click()
-    await page.clock.fastForward(45000)
-    assert.match(await result(), /Melted · 0 g/)
-    await page.keyboard.press('Space')
-    await checkReady(3)
-    await capture('banquet')
-    await checkRestarts(page, canvas)
+    assert.deepEqual(await serving(), withEffects)
+    console.log('Diner course, seed, final state and 42 g serving matched with effects on and off')
+    await reachBanquet()
     await flyTrace('banquet-low', { changeAt: 2406, held: false, captureTick: 660 })
     assert.match(await result(), /Served · 56 g.*Finish/s)
     await advance()

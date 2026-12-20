@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { advanceActive } from './check-impact.mjs'
 
 const state = canvas => canvas.evaluate(c => JSON.parse(c.dataset.state))
 
@@ -136,9 +137,9 @@ export async function checkRestarts(page, canvas) {
       // Three puffs reach the first Banquet drift and leave the ball packing in the draft.
       for (let puff = 0; puff < 3; puff++) {
         await keyboard.down('Space')
-        await clock.fastForward(500)
+        await advanceActive(page, canvas, 500)
         await keyboard.up('Space')
-        await clock.fastForward(3500)
+        await advanceActive(page, canvas, 3500)
       }
       const packing = await state(canvas)
       assert.ok(packing.recovery?.grams > 0)
