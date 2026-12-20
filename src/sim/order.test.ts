@@ -37,8 +37,8 @@ test('coasting integrates gravity with the new velocity and only costs passive m
 })
 
 test('more snow increases radius and reduces lift using the mass before melt', () => {
-  expect(radius(25)).toBe(17)
-  expect(radius(100)).toBe(24)
+  expect(radius(25)).toBe(21)
+  expect(radius(100)).toBe(32)
   const light = step({ ...running, grams: 25 }, true)
   const heavy = step({ ...running, grams: 150 }, true)
   expect(light.vy).toBeCloseTo((720 - 2200 / (0.55 + 0.45 * 0.25)) / 60, 12)
@@ -57,8 +57,8 @@ test.each([
 })
 
 test.each([
-  { y: 60 + 17, kick: 180 },
-  { y: 500 - 17, kick: -180 },
+  { y: 60 + 21, kick: 180 },
+  { y: 500 - 21, kick: -180 },
 ])('tangency at y=$y after melt damages once and kicks inward', ({ y, kick }) => {
   // Gravity cancels the initial velocity and melt leaves exactly 25 g.
   const start = { ...running, y, vy: -12, grams: 25 + 0.65 / 60 }
@@ -69,7 +69,7 @@ test.each([
 })
 
 test('the floor keeps the ball inside during grace and burns again at tick 45', () => {
-  let state = step({ ...running, y: 476 }, false)
+  let state = step({ ...running, y: 468 }, false)
   expect(state.hit).toBe(true)
   for (let tick = 1; tick < 45; tick++) {
     state = step(state, false)
@@ -81,7 +81,7 @@ test('the floor keeps the ball inside during grace and burns again at tick 45', 
 })
 
 test('the ceiling also clamps during grace without a second kick or damage', () => {
-  const state = step({ ...running, y: 84, vy: -260, nextHitTick: 45 }, true)
+  const state = step({ ...running, y: 92, vy: -260, nextHitTick: 45 }, true)
   expect(state.y).toBeCloseTo(60 + radius(state.grams), 12)
   expect(state).toMatchObject({ hit: false, vy: 0, nextHitTick: 45 })
   expect(state.grams).toBeCloseTo(100 - 3.05 / 60, 12)

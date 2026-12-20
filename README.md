@@ -3,4 +3,8 @@
 Entry for Winter GenJam 2026 (theme: **snowball**), a browser game built with an AI coding agent (Codex CLI).
 Every change is committed with [pylon](https://hypolayer.com/pylon), so the agent sessions behind each commit can be followed on hypolayer.
 
-Work in progress.
+## How this was built
+
+Follow the [brainstorm](docs/brainstorm.md), [selection and second review](docs/DESIGN.md#decision-log), [milestones](docs/PLAN.md) and [release plan](docs/PLAN.md#release-plan). The [flat prototype](https://github.com/NL-Hackerton/winter-genjam-snowball/commit/3cfc4d3fdd2d1ffda757612e92992495187358d1) and [flight rules](https://github.com/NL-Hackerton/winter-genjam-snowball/commit/89cef126f856682906a06f0c3f369a254d92ec81) are in place. Public session links are pending the [M1 hypolayer check](docs/PLAN.md#end-of-m1--public-session-check).
+
+From a clean checkout with Node 26.14.0 and npm 11.21.3, run `npm ci`, `npm test` and `npm run build`. The static build goes to `dist/`. For the nested iframe check, install Chromium with `npx playwright install chromium` and run `npm run test:browser`.
