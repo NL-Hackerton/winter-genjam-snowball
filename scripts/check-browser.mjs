@@ -307,6 +307,7 @@ async function checkGame(browser, url) {
     await flyTrace('banquet-low', { endTick: 540 })
     const first = await capture('guide', 'pt-25')
     assert.ok(await mintPixels(page, first, approach) > 800, 'Missing first split guide')
+    assert.ok(await mintPixels(page, first, [580, 390, 90, 70]) > 100, 'Guide misses the low lane before the draft')
     await page.keyboard.press('r')
     await checkReady(3)
     await flyTrace('banquet-low', { endTick: 540 })

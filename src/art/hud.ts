@@ -201,7 +201,9 @@ export function ready(c: Pen, route: Route, night?: NightShift) {
   if (night) {
     headline(c, name, x, 213, 26)
     const seed = `Seed ${route.seed}`
-    const rules = ['A melt or retry ends the streak ·', 'next leg starts with your', `last serving (min ${NIGHT_MIN_G} g)`]
+    const rules = night.status === 'practice'
+      ? ['Catch or melt, you return', 'to the receipt.', 'Your score stays the same.']
+      : ['A melt or retry ends the streak ·', 'next leg starts with your', `last serving (min ${NIGHT_MIN_G} g)`]
     label(c, seed, x, 251, 14, peach)
     rules.forEach((line, i) => label(c, line, x, 288 + i * 24, 11, cream))
     lines.push(seed, rules.join(' '))

@@ -3,7 +3,7 @@ import recovery from '../../docs/traces/diner-recovery.json'
 import { showMenu, showTitle } from '../results'
 import { startShift } from '../sim/campaign'
 import { CEILING_Y, FLOOR_Y, TICK_HZ } from '../sim/constants'
-import { startNight } from '../sim/night'
+import { practiceLast, startNight } from '../sim/night'
 import { radius, readyOrder, step } from '../sim/order'
 import { campaign, diner } from '../sim/routes'
 import { FlightEffects } from './effects'
@@ -180,6 +180,17 @@ test('ready explains campaign scoring or the seeded night rules', () => {
   expect(text()).not.toContain(goal)
   hud(pen, night.route, night)
   expect(text()).not.toContain('Served')
+})
+
+test('practice draws and announces the return to the unchanged receipt', () => {
+  const practice = practiceLast(startNight(2026))
+  const description = ready(pen, practice.route, practice)
+  const drawn = vi.mocked(label).mock.calls.map(call => call[1]).join(' ')
+  for (const text of [drawn, description]) {
+    expect(text).toContain('Seed 2026')
+    expect(text).toContain('Catch or melt, you return to the receipt. Your score stays the same.')
+    expect(text).not.toMatch(/ends the streak|next leg/)
+  }
 })
 
 test('a melt explains gross costs and makes retry primary without dropping the kept portion', () => {

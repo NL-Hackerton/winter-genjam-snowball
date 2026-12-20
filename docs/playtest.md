@@ -37,3 +37,13 @@ A reviewing agent drove the production build from the title through all three or
 | Night Shift, fixed height target | Served 8 g on leg 1. Leg 2 started at 60 g. |
 
 After a 63 g Diner catch, the agent pressed R, melted and pressed Space. The receipt listed 0 g served beside a 63 g best. The result gave no breakdown of the loss. The campaign goal appeared only at the receipt, and the Night Shift seed gave no clue why 8 g became 60 g.
+
+## Staging
+
+On 2026-12-21 the maintainer used scripted keyboard input in the 960×540 itch.io draft embed in Tern (desktop Chromium). The uploaded ZIP was 431,319 bytes, displayed as 421 kB on itch.io. Its SHA-256 was `748dbc31c9c537a4f4fa3f15f1cf36f0073e2121717533bcae0d40363dd71282`.
+
+- The title showed “No ghost yet” and “Serve 2 of 3 orders to win. Grams left = score.” Space opened the Diner ready card with “Coast low through mint drafts to grow” and “Top and bottom edges are hot”.
+- Holding for 200 ms and releasing for 430 ms repeatedly took the snowball through the first draft. The HUD showed “Served 0/3”, with 76 g left in section 2/9 and 34 g in section 3/9.
+- Esc opened the pause card with Resume, Retry and Title. M switched the HUD to muted. R returned to a fresh 100 g ready card.
+
+The maintainer kept the screenshots outside the repository. Audible sound, play on a physical phone and Night Shift in the embed remain unchecked. Nobody outside the project has played the game yet.
