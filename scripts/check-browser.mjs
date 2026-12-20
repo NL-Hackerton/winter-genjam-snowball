@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkAudio, observeAudio } from './check-audio.mjs'
 import { checkControls, checkRestarts } from './check-controls.mjs'
+import { checkGhost } from './check-ghost.mjs'
 import { advanceActive, checkImpact } from './check-impact.mjs'
 import { checkNight } from './check-night.mjs'
 
@@ -227,6 +228,7 @@ try {
     console.log('Retry and double activation verified, 42 + 0 + 56 = 98 g WIN, 0 g LOSS')
     console.log('Seven 960×540 views saved to docs/captures/3.1/')
     await checkNight(page, canvas, reload)
+    await checkGhost(page, canvas, reload, flyTrace, serving)
 
     await page.setContent(`<iframe width="960" height="540" src="${url}?tune"></iframe>`)
     await canvas.waitFor({ timeout: 10000 })

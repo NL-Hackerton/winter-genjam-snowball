@@ -1,16 +1,18 @@
 import Phaser from 'phaser'
 import { customer } from './art/customer'
 import { FlightEffects } from './art/effects'
-import { backBar, course } from './art/fountain'
-import { contains, hud, mute, pause, ready, retry, snowball, soundButton } from './art/hud'
+import { backBar, course, ghostPath } from './art/fountain'
+import { contains, ghostButton, hud, mute, pause, ready, retry, snowball, soundButton } from './art/hud'
 import { headline, plum } from './art/ink'
 import { Soundtrack } from './audio/soundtrack'
 import { createSink } from './audio/synth'
 import { bindControls, type Point } from './controls'
+import { readCampaignGhost, saveCampaignGhost } from './ghostStorage'
 import { readNightBest, saveNightBest } from './nightStorage'
 import { showMenu, type MenuAction, type Screen } from './results'
 import { receipt, resolveResult, startShift } from './sim/campaign'
 import { HIT_STOP_MS } from './sim/constants'
+import { recordGhost } from './sim/ghost'
 import { bestNight, finishNightLeg, nextNightLeg, practiceLast, startNight, type NightShift } from './sim/night'
 import { advanceFrame } from './sim/order'
 import { campaign, flat } from './sim/routes'
@@ -21,7 +23,10 @@ const tuningMode = params.has('tune')
 if (tuningMode) document.querySelector<HTMLFormElement>('#tuning')!.hidden = false
 
 class Flight extends Phaser.Scene {
-  private shift = startShift()
+  private campaignGhosts = campaign.map(route => tuningMode ? undefined : readCampaignGhost(route))
+  private shift = startShift(this.campaignGhosts.map(ghost => ghost?.served ?? 0))
+  private replay?: ReturnType<typeof recordGhost>
+  private showGhost = true
   private night?: NightShift
   private nightBest = tuningMode ? undefined : readNightBest()
   private menu?: ReturnType<typeof showMenu>
@@ -67,7 +72,9 @@ class Flight extends Phaser.Scene {
       shortcut: code => {
         if (code === 'KeyM') return this.toggleMute()
         this.audio.gesture()
-        if (code === 'Escape') {
+        if (code === 'KeyG' && !tuningMode) {
+          this.toggleGhost()
+        } else if (code === 'Escape') {
           if (this.menu?.primary === 'resume') this.choose('resume')
           else this.pause()
         } else if (code === 'KeyR' && (this.menu ? this.menu.offers('retry')
@@ -89,6 +96,10 @@ class Flight extends Phaser.Scene {
       return false
     }
     this.audio.gesture()
+    if (point && this.canTapGhost && contains(pause, point)) {
+      this.toggleGhost()
+      return false
+    }
     if (this.menu) {
       const action = point ? this.menu.actionAt(point) : this.menu.primary
       if (action) this.choose(action)
@@ -121,8 +132,19 @@ class Flight extends Phaser.Scene {
     else this.drawOrder()
   }
 
+  private get canTapGhost() {
+    return !tuningMode && (!!this.menu || this.activeShift.frame.order.phase === 'ready')
+  }
+
+  private toggleGhost() {
+    this.showGhost = !this.showGhost
+    if (this.menu) this.openMenu(this.menu.screen)
+    else this.drawOrder()
+  }
+
   private refresh() {
     soundButton(this.surface.context, this.audio.muted)
+    if (this.canTapGhost) ghostButton(this.surface.context, this.showGhost)
     this.surface.refresh()
   }
 
@@ -150,6 +172,7 @@ class Flight extends Phaser.Scene {
     }
     if (action === 'title') {
       this.night = undefined
+      this.replay = undefined
       this.shift = startShift(this.shift.bests)
       this.openMenu('title')
       return
@@ -180,6 +203,12 @@ class Flight extends Phaser.Scene {
   }
 
   private drawReady() {
+    if (!tuningMode) {
+      // Only practice keeps the last night leg. Even a repeated seed starts fresh.
+      let previous = this.campaignGhosts[this.shift.portions.length]
+      if (this.night) previous = this.night.status === 'practice' ? this.replay?.best : undefined
+      this.replay = recordGhost(this.route, this.activeShift.frame.order, previous)
+    }
     this.effects = params.get('effects') === 'off' ? undefined : new FlightEffects()
     this.resumedAt = undefined
     const { dataset } = this.game.canvas
@@ -217,6 +246,11 @@ class Flight extends Phaser.Scene {
         this.audio.tick(held, previous, state)
         previous = state
         run?.onTick(held, state)
+        const improved = this.replay?.onTick(state)
+        if (improved && !this.night) {
+          this.campaignGhosts[this.shift.portions.length] = improved
+          saveCampaignGhost(improved)
+        }
         this.effects?.emit(held, state, remainingMs)
       },
     }, this.route)
@@ -247,6 +281,9 @@ class Flight extends Phaser.Scene {
       c.translate(offset.x, offset.y)
     }
     course(c, this.bar, this.route, state)
+    if (this.showGhost && this.replay?.best && state.phase === 'running') {
+      ghostPath(c, this.replay.best.samples, state.distance)
+    }
     this.effects?.draw(c, state)
     if (state.grams > 0) snowball(c, state, !!this.effects && state.hit)
     c.restore()

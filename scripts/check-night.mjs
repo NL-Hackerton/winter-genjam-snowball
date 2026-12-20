@@ -43,6 +43,7 @@ export async function checkNight(page, canvas, reload) {
   await keyboard.up('Space')
   const caught = await menu()
   assert.match(caught, /Served · (\d+) g\nStreak 1 · \1 g\nNext.*End streak & practice/s)
+  assert.deepEqual(await canvas.evaluate(() => Object.keys(localStorage)), ['snowball.night.v1'])
   const grams = Number(caught.match(/Served · (\d+)/)[1])
   const carry = Math.max(60, grams)
   await canvas.dblclick({ position: { x: 480, y: 282 } })

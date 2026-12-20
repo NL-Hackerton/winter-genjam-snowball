@@ -1,5 +1,6 @@
 import { CEILING_Y, FLOOR_Y } from '../sim/constants'
 import type { Course } from '../sim/course'
+import { ghostY } from '../sim/ghost'
 import type { OrderState } from '../sim/order'
 import { box, cream, dot, fire, label, mint, path, peach, plum, star, type Pen } from './ink'
 
@@ -140,6 +141,18 @@ function drift(c: Pen, w: number, h: number) {
 }
 
 export const ballX = 180
+
+export function ghostPath(c: Pen, samples: readonly number[], distance: number) {
+  c.save()
+  for (let dx = -150; dx <= 330; dx += 10) {
+    const y = ghostY(samples, distance + dx)
+    if (y === undefined) continue
+    c.globalAlpha = 0.65 * (1 - Math.abs(dx) / (dx < 0 ? 160 : 340))
+    dot(c, ballX + dx, y, 4, plum)
+    dot(c, ballX + dx, y, 2.6, mint)
+  }
+  c.restore()
+}
 
 export function course(c: Pen, bar: HTMLCanvasElement, route: Course, state: OrderState) {
   const scroll = Math.floor(state.distance / 4) % bar.width

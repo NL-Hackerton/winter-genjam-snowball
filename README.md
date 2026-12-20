@@ -15,7 +15,7 @@ Both [flat flight bots](docs/PLAN.md#m1-prototype) passed with the original tuni
 
 Normal play starts on the Diner. Run `npm test -- src/sim/routes.test.ts --silent=false` to reproduce the [M2 route checks](docs/PLAN.md#m2-core-loop), including the [Diner recovery](docs/traces/diner-recovery.json) and both Banquet finishes ([low](docs/traces/banquet-low.json), [high](docs/traces/banquet-high.json)). Each saved route trace includes the practiced bot’s height targets and one input per tick.
 
-Only Next and Finish [settle an order](docs/issues/2.4.md). Retry keeps the best catch in memory for that order. Run `npm run test:browser` to replay the three orders and verify that the receipt totals 98 g even after a retry and double-clicks.
+Only Next and Finish [settle an order](docs/issues/2.4.md). Run `npm run test:browser` to replay the three orders and verify that the receipt totals 98 g even after a retry and double-clicks.
 
 [Flight controls](docs/issues/2.5.md) sample Space, the primary mouse button or one captured touch each tick. Escape or focus loss pauses flight. Use Space to resume or R to retry, then press again to launch. The [M2 browser check](scripts/check-controls.mjs) compares all three inputs and times ten retries each from flight and results.
 
@@ -26,3 +26,5 @@ The same check captures [thrust, packing and impact](docs/issues/3.2.md#visual-r
 The first game input unlocks the [ZzFX cues and ZzFXM loop](docs/issues/3.3.md). Press M or tap the speaker to mute both. To hear the same track continue on the title, press Escape during flight and choose Title. Run `npm test -- src/audio` for the cue checks and `npm run test:browser` for [unlock, looping and mute](scripts/check-audio.mjs).
 
 Finish all three orders to unlock [Night Shift](docs/issues/4.1.md) on the receipt and title. Each catch banks the rounded serving and carries at least 60 g into the next leg. Retry ends the streak and starts practice on the same route. Run `npm test -- src/sim/night.test.ts --silent=false` to reproduce the [M4](docs/PLAN.md#m4-ship) shuffle and 100-catch checks.
+
+The [best ghost](docs/issues/4.2.md) marks your highest rounded catch with mint dots. Press G or tap Ghost on the ready screen or a menu to hide or show the path. Campaign bests save locally when storage is available. Night Shift keeps only the current leg in memory for practice. Run `npm run test:browser` for the [reload, blocked storage and replay checks](scripts/check-ghost.mjs).

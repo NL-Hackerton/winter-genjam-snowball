@@ -18,6 +18,11 @@ export const retry: Button = { x: 73, y: 24, width: 126, height: 40, text: 'Retr
 export const pause: Button = { x: 875, y: 24, width: 144, height: 40, text: 'Pause [Esc]' }
 export const mute: Button = { x: 759, y: 24, width: 64, height: 40, text: '' }
 
+// The pause slot is free on the ready screen and menus.
+export function ghostButton(c: Pen, visible: boolean) {
+  button(c, { ...pause, text: visible ? 'Ghost on [G]' : 'Ghost off [G]' }, visible ? mint : peach, 10)
+}
+
 export function soundButton(c: Pen, muted: boolean) {
   button(c, mute, muted ? peach : mint)
   c.save()

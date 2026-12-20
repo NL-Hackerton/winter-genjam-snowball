@@ -3,6 +3,7 @@ import recovery from '../../docs/traces/diner-recovery.json'
 import { CEILING_Y, FLOOR_Y, TICK_HZ } from '../sim/constants'
 import { radius, readyOrder, step } from '../sim/order'
 import { campaign, diner } from '../sim/routes'
+import { ballX, ghostPath } from './fountain'
 import { hud, pause, retry, snowball } from './hud'
 import { box, cream, dot, label, labelWidth, mint, palette, type Pen } from './ink'
 
@@ -28,6 +29,14 @@ test('the fountain uses the five design colors', () => {
   expect(palette).toEqual({
     plum: '#291632', fire: '#F04B37', peach: '#FFB66B', mint: '#62EAD6', cream: '#FFF5DC',
   })
+})
+
+test('ghost dots straddle the ball at distance 30, halfway between two samples', () => {
+  ghostPath(pen, [280, 260, 250, 270], 30)
+  const dots = vi.mocked(dot).mock.calls.filter(call => call[4] === mint)
+  expect(dots.map(([, x, y]) => [x - ballX, y])).toEqual([
+    [-30, 280], [-20, 270], [-10, 260], [0, 255], [10, 250], [20, 260], [30, 270],
+  ])
 })
 
 test.each([0.01, 1, 25, 100, 150])('draws the collision circle, reference and label at %s g', grams => {

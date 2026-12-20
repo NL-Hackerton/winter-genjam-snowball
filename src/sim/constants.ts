@@ -36,3 +36,6 @@ export const LOW_SNOW_G = 25
 export const LOW_SNOW_PULSE_TICKS = 30
 export const WHISTLE_BASE_HZ = 220
 export const WHISTLE_RANGE_HZ = 660
+export const GHOST_SAMPLE_TICKS = 6
+// Bump when flight rules, sampling or authored course geometry change.
+export const GHOST_RULES_VERSION = 1
