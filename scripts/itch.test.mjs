@@ -31,6 +31,14 @@ test('the refill clip has a 640×360 GIF89a logical screen', () => {
   expect([gif.readUInt16LE(6), gif.readUInt16LE(8)]).toEqual([640, 360])
 })
 
+test('both pages embed the refill loop under the 2.5 MB upload budget', () => {
+  const clip = readFileSync('itch/refill-small.gif')
+  expect(clip.toString('latin1', 0, 6)).toBe('GIF89a')
+  expect(clip.length).toBeLessThan(2_500_000)
+  expect(readFileSync('itch/page.md', 'utf8')).toMatch(/^.+\r?\n\r?\n!\[.*\]\(refill-small\.gif\)/)
+  expect(readFileSync('README.md', 'utf8')).toMatch(/!\[.*\]\(itch\/refill-small\.gif\)/)
+})
+
 test('the upload contains the root page and exactly its relative local assets', () => {
   const files = ['index.html', 'assets/game.js', 'assets/game.css']
   const urls = ['./assets/game.js', './assets/game.css']

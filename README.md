@@ -2,39 +2,86 @@
 
 Theme: snowball, as in 'a snowball's chance in hell'. Your snowball is your cargo and your fuel.
 
-Play on itch.io: (link added at release)
+[Play on itch.io](https://nlhackerton.itch.io/a-snowball-in-hell)
 
-![A smiling snowball jets over the flames toward a devil with an empty sundae glass.](docs/captures/4.4/cover.png)
+![The snowball coasts into a mint draft at the Diner and grows past the 100% ring.](itch/refill-small.gif)
 
 Three devils ordered sundaes. Every puff that keeps you airborne costs a little dessert. Coast through a mint draft to grow past the 100% ring, then see if you still fit through the pipes. **Serve at least two of three customers to win.** The receipt tells you how many grams you saved.
 
 ## Controls
 
-- **Start** with Space or tap Start. Press again to launch.
+- Press **Space**, click **Start** or tap **Start**. Press again to launch.
 - **Hold** Space, the left mouse button or one finger on the playfield to climb. **Release** to coast.
 - **Esc** pauses or resumes. Hold through the 3–2–1 countdown to lift as flight resumes. On a ready card, **T** returns to the title. **R** retries the order. **Next** or **Finish** banks your best serving for this order in the current campaign.
 - After a campaign melt, **Space** retries. Press **Enter** or tap **Next** or **Finish** to move on.
 - **M** toggles sound and music, **G** toggles your best ghost and **F** toggles fullscreen on the title screen where supported.
 
-Finish all three orders to unlock **Night Shift**. Press **N** or tap Night Shift for shuffled routes. Your last serving carries over, with a minimum of 60 g. Melting or retrying ends the streak.
+Finish all three orders to unlock **Night Shift**. From the receipt, press **N** or tap Night Shift for shuffled routes. Your last serving carries over, with a minimum of 60 g. Melting or retrying ends the streak.
 
 ## How this was built
 
-Explore the [Sessions tab][sessions], [M4 plan][m4-plan] and [delivery plan][delivery] on hypolayer. Use the [repository copy](docs/PLAN.md) for links to individual issue notes, [build verification](docs/issues/4.5.md) and the [release checklist](docs/PLAN.md#release-plan).
+Jump to the [commit map](#commit-session-and-issue-map) or explore the [M4 plan][m4-plan], its [planning session][planning] and the [delivery plan][delivery] on hypolayer. Use the [repository copy](docs/PLAN.md) for links to individual issue notes, [build verification](docs/issues/4.5.md) and the [release checklist](docs/PLAN.md#release-plan).
 
-| Stage | Decision and evidence | Sessions and tracker |
-| --- | --- | --- |
-| [Brainstorm](docs/brainstorm.md) | We narrowed [nine pitches][1703c7f] to a chain reaction, a delivery flight and a rumor mill. | [Brainstorm session][ideas] |
-| [Selection](docs/DESIGN.md#decision-log) | We [picked the delivery flight][cbf8bd6] because every puff spends the cargo. A [second review][c6abef7] called for visible growth in the first 20 seconds. | [Selection][selection] · [Second review][revision] |
-| [M1 · Prototype][m1] | With the [original flight rules][89cef12], the [flat-course bots][93e0203] delivered 34.75 g and 40.27 g. After the [play check](docs/playtest.md#m1-flat-flight), we [kept the tuning][d3c9853] and started building courses. | [Flight budget][budget] · [Go/no-go][go] · [#1][i1] [#2][i2] [#3][i3] [#4][i4] |
-| [M2 · Core loop][m2] | We [built three routes][ec4eacc]. An [earlier draft and wider first pipe][48c8501] took the Foundry beginner bot from a melt to [21.26 g served](docs/DESIGN.md#foundry-review-measurements). | [Routes][routes] · [Review fixes][foundry] · [#5][i5] [#6][i6] [#7][i7] [#8][i8] [#9][i9] [#10][i10] |
-| [M3 · Juice and audio][m3] | We drew the [soda fountain][4724557] in code and paired [steam and hit-stop][5ac6ef7] with a [skillet hiss][8d3aa1f]. See the [impact captures](docs/issues/3.2.md#visual-review). | [Art][art] · [Impact][impact] · [Sound][sound] · [#11][i11] [#12][i12] [#13][i13] |
-| [M4 · Ship][m4] | We added [Night Shift][2213db1] and [ghosts][3573374]. [PR #20][pr20] brought the [title][58aa030] and a [review][review] that caught a reload bug. The [fix][844cffa] saves mute and ghost settings. [PR #21][pr21] added the [itch assets][10466ae]. We [verified the upload](docs/issues/4.6.md) from a fresh extraction. | [Title][title] · [Fix session][fix] · [Recheck][recheck] · [Captures][captures] · [History][history] · [Package][package] · [#14][i14] [#15][i15] [#16][i16] [#17][i17] [#18][i18] [#19][i19] |
-| [M4 · Walkthrough][m4] | After the [automated walkthrough](docs/playtest.md#2026-12-21--automated-ux-walkthrough), we [kept the best serving per order](docs/DESIGN.md#score-restart-and-ghost) across retries. See the [checks](docs/issues/pt-24.md). | [Retry session][retry] · [#24][i24] |
-| [M4 · Route tips][m4] | We [marked the first low lane](docs/issues/pt-25.md) and [eased the Banquet](docs/DESIGN.md#banquet-review-measurements). The beginner served 13.06 g and the practiced bot served 41.11 g. | [Route tips session][tips] · [#25][i25] |
-| [M4 · Controls and feedback][m4] | [Resume waits 600 ms](docs/issues/pt-26.md) and respects held thrust. The HUD shows grams, and a live region mirrors the screen text. [PR #29 review][review29] caught a missed second press during the countdown and a missing sound announcement. | [Polish session][polish] · [Review and fixes][fix29] · [#26][i26] |
+| Stage | Decision and evidence |
+| --- | --- |
+| [Brainstorm](docs/brainstorm.md) | We narrowed [nine pitches][1703c7f] to a chain reaction, a delivery flight and a rumor mill. |
+| [Selection](docs/DESIGN.md#decision-log) | We [picked the delivery flight][cbf8bd6] because every puff spends the cargo. A [second review][c6abef7] called for visible growth in the first 20 seconds. |
+| [M1 · Prototype][m1] | With the [original flight rules][89cef12], the [flat-course bots][93e0203] delivered 34.75 g and 40.27 g. After the [play check](docs/playtest.md#m1-flat-flight), we [kept the tuning][d3c9853] and started building courses. |
+| [M2 · Core loop][m2] | We [built three routes][ec4eacc]. An [earlier draft and wider first pipe][48c8501] took the Foundry beginner bot from a melt to [21.26 g served](docs/DESIGN.md#foundry-review-measurements). |
+| [M3 · Juice and audio][m3] | We drew the [soda fountain][4724557] in code and paired [steam and hit-stop][5ac6ef7] with a [skillet hiss][8d3aa1f]. See the [impact captures](docs/issues/3.2.md#visual-review). |
+| [M4 · Ship][m4] | We added [Night Shift][2213db1] and [ghosts][3573374]. [PR #20][pr20] brought the [title][58aa030] and a [review][review] that caught a reload bug. The [recheck][recheck] confirmed the [fix][844cffa] saves mute and ghost settings. [PR #21][pr21] added the [itch assets][10466ae]. We [tested the candidate ZIP](docs/issues/4.6.md) from a fresh extraction before the walkthrough fixes. |
+| [M4 · Walkthrough][m4] | After the [automated walkthrough](docs/playtest.md#2026-12-21--automated-ux-walkthrough), we [kept the best serving per order](docs/DESIGN.md#score-restart-and-ghost) across retries. See the [checks](docs/issues/pt-24.md). |
+| [M4 · Route tips][m4] | We [marked the first low lane](docs/issues/pt-25.md) and [eased the Banquet](docs/DESIGN.md#banquet-review-measurements). The beginner served 13.06 g and the practiced bot served 41.11 g. |
+| [M4 · Controls and feedback][m4] | [Resume waits 600 ms](docs/issues/pt-26.md) and respects held thrust. The HUD shows grams, and a live region mirrors the screen text. [PR #29 review][review29] caught a missed second press during the countdown and a missing sound announcement. |
 
-**Session attribution.** The maintainer used pylon outside Codex to make the first 20 commits. Those development sessions appear in the [Sessions tab][sessions] without links on the commits. Starting with commit 21 ([#16][i16]), each Codex session commits its own work with pylon. The [title commit][58aa030] links directly to its session.
+### Commit, session and issue map
+
+All [Codex CLI sessions][sessions] are public. Before [PR #20][pr20], the maintainer ran `pylon commit` after each session. Those commit pages have no session link. Comments on issues [#1][i1] through [#15][i15] record the pairings.
+
+Starting with the [title screen][58aa030], each session ran `pylon commit` itself. Each development commit now links directly to its session.
+
+Hypolayer created the merges. Their rows link the PR review or, when there was no review, the work being merged. The [PR #20 merge page][d7010b6] also lists the [#17 session][captures], which began after the merge. A dash means no corresponding session, issue or PR.
+
+Main through [PR #29][pr29], oldest first.
+
+| Commit | Change | Session | Issue | PR |
+| --- | --- | --- | --- | --- |
+| [5779296][5779296] | Repository setup before the first session | — | — | — |
+| [1703c7f][1703c7f] | Brainstorm nine concepts | [Planning][ideas] | — | — |
+| [cbf8bd6][cbf8bd6] | Choose the game and plan the milestones | [Planning][selection] | — | — |
+| [3cfc4d3][3cfc4d3] | Set up flat flight | [Implementation][prototype] | [#1][i1] | — |
+| [89cef12][89cef12] | Implement flight, melt and heat damage | [Implementation][flight] | [#2][i2] | — |
+| [c6abef7][c6abef7] | Revise growth, Night Shift and the plan | [Planning][revision] | — | — |
+| [62f257c][62f257c] | Build the tuning harness | [Implementation][harness] | [#3][i3] | — |
+| [93e0203][93e0203] | Measure the flight budget | [Implementation][budget] | [#4][i4] | — |
+| [d3c9853][d3c9853] | Record the M1 go decision | [Planning][go] | — | — |
+| [198117d][198117d] | Compile seven section types | [Implementation][sections] | [#5][i5] | — |
+| [5a2c431][5a2c431] | Add drafts and drift pickups | [Implementation][recovery] | [#6][i6] | — |
+| [ec4eacc][ec4eacc] | Build the three routes | [Implementation][routes] | [#7][i7] | — |
+| [fe5607e][fe5607e] | Settle orders and print receipts | [Implementation][results] | [#8][i8] | — |
+| [eb45b7e][eb45b7e] | Add controls, pause and retry | [Implementation][controls] | [#9][i9] | — |
+| [4724557][4724557] | Draw the soda fountain and HUD | [Implementation][art] | [#11][i11] | — |
+| [5ac6ef7][5ac6ef7] | Add impacts and particles | [Implementation][impact] | [#12][i12] | — |
+| [8d3aa1f][8d3aa1f] | Add sound effects and music | [Implementation][sound] | [#13][i13] | — |
+| [2213db1][2213db1] | Unlock Night Shift | [Implementation][night] | [#14][i14] | — |
+| [3573374][3573374] | Replay the best ghost | [Implementation][ghost] | [#15][i15] | — |
+| [48c8501][48c8501] | Tune the Foundry and apply review fixes | [Implementation][foundry] | [#10][i10] | — |
+| [58aa030][58aa030] | Build the title screen and iframe flow | [Implementation][title] | [#16][i16] | [#20][pr20] |
+| [844cffa][844cffa] | Save mute and ghost settings after review | [Review and fix][fix] | [#16][i16] | [#20][pr20] |
+| [d7010b6][d7010b6] | Merge title screen | [Review][fix] | [#16][i16] | [#20][pr20] |
+| [10466ae][10466ae] | Capture assets and write the itch page | [Implementation][captures] | [#17][i17] | [#21][pr21] |
+| [276a9ad][276a9ad] | Merge page assets | [PR work][captures] | [#17][i17] | [#21][pr21] |
+| [ead4e9a][ead4e9a] | Document and reproduce the build | [Implementation][history] | [#18][i18] | [#22][pr22] |
+| [6c8c308][6c8c308] | Merge build history | [PR work][history] | [#18][i18] | [#22][pr22] |
+| [dede2f5][dede2f5] | Package and verify the itch ZIP | [Implementation][package] | [#19][i19] | [#23][pr23] |
+| [a8d4d6f][a8d4d6f] | Merge packaging | [PR work][package] | [#19][i19] | [#23][pr23] |
+| [bacf576][bacf576] | Keep the best serving on retry | [Implementation][retry] | [#24][i24] | [#27][pr27] |
+| [372fe0e][372fe0e] | Merge campaign fixes | [Review][review27] | [#24][i24] | [#27][pr27] |
+| [7b7c13e][7b7c13e] | Teach the routes and ease the Banquet | [Implementation][tips] | [#25][i25] | [#28][pr28] |
+| [618caa0][618caa0] | Merge route changes | [Review][review28] | [#25][i25] | [#28][pr28] |
+| [9406e43][9406e43] | Improve resume, feedback and accessibility | [Implementation][polish] | [#26][i26] | [#29][pr29] |
+| [e243e58][e243e58] | Fix repeat holds and mute announcements | [Review and fix][fix29] | [#26][i26] | [#29][pr29] |
+| [b3bde0e][b3bde0e] | Merge controls and feedback | [Review][fix29] | [#26][i26] | [#29][pr29] |
 
 ## Reproduce the build
 
@@ -147,3 +194,40 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [captures]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2940a-9acf-7a53-ad3f-0b4a9a7f2e65
 [history]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29410-c0d6-73b3-90be-539d5c624455
 [package]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29417-1129-7d93-9cff-0f5e992e832c
+[prototype]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29398-712f-7ec3-af44-a7517252799c
+[flight]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2939b-d191-7580-b3a8-55d2ddc68a3c
+[harness]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293a2-3f72-7790-888b-0a4e8a52d189
+[sections]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293ac-0ca3-78e2-9ce3-0674608ae651
+[recovery]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293ae-3627-7ee1-9adc-e9a6a21b0858
+[results]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293b3-20d7-75e2-a877-fa709cedc00f
+[controls]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293b6-c316-7ef3-b826-1b448ed3a08f
+[night]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293d0-0f65-7bf0-9c8c-37a154112c7a
+[ghost]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293f0-11cd-7182-b97c-edf2e75fbdbb
+[planning]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293fb-4990-7073-9ed0-f424c51e177c
+[review27]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29441-fd43-7af0-ad1c-519882edb8f9
+[review28]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2944a-c985-7471-bfc0-7fe5bd66874b
+[pr22]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/22
+[pr23]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/23
+[pr27]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/27
+[pr28]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/28
+[pr29]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/29
+[5779296]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/5779296e86b1691ceb2c2d61d5ecd5e1461aff52
+[3cfc4d3]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/3cfc4d3fdd2d1ffda757612e92992495187358d1
+[62f257c]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/62f257c7696b53a6173604d207e493034560a4f0
+[198117d]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/198117d475325d14db13b5fd8194d437a78f7f85
+[5a2c431]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/5a2c431c39e59d25c9d1aa2080003f80f6e615f5
+[fe5607e]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/fe5607ef455121d97c6df73f58d87a449041f764
+[eb45b7e]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/eb45b7e3b46cc8587bd93ab83004fd90113af0b2
+[d7010b6]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/d7010b61bb00184717f21123813338132e8dc97e
+[276a9ad]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/276a9ad0b20aa6af42ed19851a66ee3c2984f6ff
+[ead4e9a]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/ead4e9a02b471e4cb11f8733c3224a580cbedc98
+[6c8c308]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/6c8c308d129169b2631ef2c89d82bb30d9f0e50c
+[dede2f5]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/dede2f5b7a53136e8df0c90d916c0c6e06f9986c
+[a8d4d6f]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/a8d4d6f7cc32250cdd5c2e9d15ef56955839a791
+[bacf576]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/bacf5763f037ca3c674ef597805b60a0d4c24eb4
+[372fe0e]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/372fe0e903fd3d09b8c7e65243d8f39ab252988b
+[7b7c13e]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/7b7c13ec1ab9a5307ff562d7789483232314b8eb
+[618caa0]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/618caa0974e3d2dcb0b790fecfceb106c25357da
+[9406e43]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/9406e43307f36109d11fd9c734dd7f5ea1106aad
+[e243e58]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/e243e58bbfc730a29212ad5002042db5d19f613b
+[b3bde0e]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/b3bde0e26c308989291a4d6e91c4bdaaa44faa02

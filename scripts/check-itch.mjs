@@ -41,6 +41,12 @@ export function makeGif(frames) {
     '-filter_complex', 'scale=640:360:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none',
     '-loop', '0', '-y', 'itch/refill.gif',
   ], { input: Buffer.concat(frames) })
+  // Keep the full capture and reduce only the palette for the itch upload.
+  execFileSync('ffmpeg', [
+    '-loglevel', 'error', '-i', 'itch/refill.gif',
+    '-filter_complex', 'split[a][b];[a]palettegen=max_colors=48[p];[b][p]paletteuse=dither=none',
+    '-loop', '0', '-y', 'itch/refill-small.gif',
+  ])
 }
 
 export async function checkItch(page, url, capture) {
@@ -49,7 +55,7 @@ export async function checkItch(page, url, capture) {
   await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<body></body>' }))
   await page.goto(url)
   if (capture) await makeCover(page)
-  for (const file of ['cover.png', 'diner-draft.png', 'banquet-split.png', 'receipt.png', 'refill.gif']) {
+  for (const file of ['cover.png', 'diner-draft.png', 'banquet-split.png', 'receipt.png', 'refill.gif', 'refill-small.gif']) {
     const bytes = await readFile(`itch/${file}`)
     const gif = file.endsWith('.gif')
     // Use the browser's decoder to count and decode real frames, including GIF deltas.
