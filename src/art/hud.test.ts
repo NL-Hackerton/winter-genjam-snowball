@@ -1,18 +1,18 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import recovery from '../../docs/traces/diner-recovery.json'
-import { showMenu } from '../results'
+import { showMenu, showTitle } from '../results'
 import { startShift } from '../sim/campaign'
 import { CEILING_Y, FLOOR_Y, TICK_HZ } from '../sim/constants'
 import { radius, readyOrder, step } from '../sim/order'
 import { campaign, diner } from '../sim/routes'
 import { ballX, ghostPath } from './fountain'
 import { hud, pause, retry, snowball } from './hud'
-import { box, cream, dot, label, labelWidth, mint, palette, type Pen } from './ink'
+import { box, copyLine, cream, dot, label, labelWidth, mint, palette, type Pen } from './ink'
 
 // Record the commands sent to the drawing primitives, without loading a browser.
 vi.mock('./ink', async importOriginal => ({
   ...await importOriginal<typeof import('./ink')>(),
-  label: vi.fn(), box: vi.fn(), path: vi.fn(), dot: vi.fn(), star: vi.fn(),
+  label: vi.fn(), copyLine: vi.fn(), headline: vi.fn(), box: vi.fn(), path: vi.fn(), dot: vi.fn(), star: vi.fn(),
 }))
 
 const ring = vi.fn()
@@ -115,5 +115,27 @@ test('the displayed portion counts up while the final score and both result butt
     expect(menu.actionAt({ x: 354, y: 342 })).toBe('retry')
     expect(menu.actionAt({ x: 574, y: 342 })).toBe('settle')
     expect(shift.portions).toEqual([])
+  }
+})
+
+test.each([false, true])('draws the exact theme and keeps every title action in reach (night %s)', unlocked => {
+  const menu = showTitle(pen, 0.5, unlocked, false, true, 'off')
+  const theme = "Theme: snowball, as in 'a snowball's chance in hell'. Your snowball is your cargo and your fuel."
+  expect(vi.mocked(copyLine).mock.calls.map(call => call[1]).join(' ')).toBe(theme)
+  expect(menu.description.split('\n')[1]).toBe(theme)
+  expect(menu.offers('night')).toBe(unlocked)
+  expect(menu.primary).toBe('again')
+  expect(menu.actions.map(b => b.action)).toEqual([
+    'again', ...(unlocked ? ['night'] : []), 'mute', 'ghost', 'fullscreen',
+  ])
+  for (const { x, y, width, height, action } of menu.actions) {
+    const left = x - width / 2
+    const top = y - height / 2
+    expect(Math.min(left, top)).toBeGreaterThanOrEqual(0)
+    expect(left + width).toBeLessThanOrEqual(960)
+    expect(top + height).toBeLessThanOrEqual(540)
+    expect(box).toHaveBeenCalledWith(pen, left, top, width, height, expect.any(String), expect.any(Number))
+    expect(menu.actionAt({ x: left + 1, y: top + 1 })).toBe(action)
+    expect(menu.actionAt({ x: left + width - 1, y: top + height - 1 })).toBe(action)
   }
 })

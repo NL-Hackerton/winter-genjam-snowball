@@ -5,7 +5,7 @@ export async function checkGhost(page, canvas, reload, flyTrace, serving) {
   const { keyboard, clock } = page
   const load = async () => {
     await reload()
-    await canvas.focus()
+    await canvas.press('Space')
     await clock.fastForward(50)
   }
   const retry = async () => {
