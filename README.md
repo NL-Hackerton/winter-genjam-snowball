@@ -42,7 +42,7 @@ Starting with the [title screen][58aa030], each session ran `pylon commit` itsel
 
 Hypolayer created the merges. Their rows link the PR review or, when there was no review, the work being merged. The [PR #20 merge page][d7010b6] also lists the [#17 session][captures], which began after the merge. A dash means no corresponding session, issue or PR.
 
-Main through [PR #29][pr29], oldest first.
+Main through [PR #31][pr31], oldest first, followed by this pull request.
 
 | Commit | Change | Session | Issue | PR |
 | --- | --- | --- | --- | --- |
@@ -82,6 +82,9 @@ Main through [PR #29][pr29], oldest first.
 | [9406e43][9406e43] | Improve resume, feedback and accessibility | [Implementation][polish] | [#26][i26] | [#29][pr29] |
 | [e243e58][e243e58] | Fix repeat holds and mute announcements | [Review and fix][fix29] | [#26][i26] | [#29][pr29] |
 | [b3bde0e][b3bde0e] | Merge controls and feedback | [Review][fix29] | [#26][i26] | [#29][pr29] |
+| [6343669][6343669] | Map the history and update the itch page | [Implementation][history30] | [#30][i30] | [#31][pr31] |
+| [740d91d][740d91d] | Merge the history and page updates | [PR work][history30] | [#30][i30] | [#31][pr31] |
+| This pull request | [Record staging, clarify practice and refresh the itch assets](docs/issues/pt-32.md) | [Implementation][final32] | [#32][i32] | This pull request |
 
 ## Reproduce the build
 
@@ -113,11 +116,15 @@ unzip dist-zip/a-snowball-in-hell-web.zip -d "$preview/itch/uploads/snowball"
 python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 ```
 
-Open [the extracted game](http://127.0.0.1:8000/itch/uploads/snowball/). Press Space once to reach the Diner, then hold and release Space to fly. Stop the server with Ctrl+C. The maintainer uploads the [verified ZIP](docs/issues/4.6.md) and the separate [page assets](itch/) to itch.io.
+Open [the extracted game](http://127.0.0.1:8000/itch/uploads/snowball/). Press Space once to reach the Diner, then hold and release Space to fly. Stop the server with Ctrl+C. The maintainer uploads the [verified ZIP](docs/issues/pt-32.md#package) and the separate [page assets](itch/) to itch.io.
+
+### Developer tuning panel
+
+Append `?tune` to the game URL to open the [flat-course panel](http://127.0.0.1:8000/itch/uploads/snowball/?tune) in the release build. We built this developer tool in [M1 issue 1.3](docs/issues/1.3.md) to measure the [flight budget](docs/issues/1.4.md). Adjust gravity, thrust and both melt rates, choose **Apply & restart**, then fly to see height, velocity, held time and grams. **Export trace (JSON)** saves the run for replay. **Reset defaults** restores the checked-in values. Remove `?tune` and reload to play the campaign.
 
 ## Credits
 
-- **nlhackerton** — Winter GenJam 2026 entry, design decisions and playtesting.
+- **nlhackerton** — Winter GenJam 2026 entry, design decisions and play checks (automated walkthroughs and developer runs).
 - [Phaser 4.3.0](https://github.com/phaserjs/phaser) and [Vite 8.4.4](https://vite.dev/) — game engine and build tools (MIT).
 - [ZzFX 1.4.0](https://github.com/KilledByAPixel/ZzFX) and [ZzFXM 2.0.3](https://github.com/keithclark/ZzFXM) via [@zzfx-studio/zzfxm 0.1.5](https://github.com/thejustinwalsh/zzfx-studio/tree/main/packages/zzfxm) — sound effects and music (MIT).
 
@@ -158,6 +165,10 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [i24]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/24
 [i25]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/25
 [i26]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/26
+[i30]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/30
+[i32]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/32
+[history30]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2945b-649c-76f0-893f-4851e51f062e
+[final32]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29466-5882-72c2-b102-0dcdcb289fa8
 [polish]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2944e-3f6a-7231-adb0-074c1dad7a94
 [review29]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/29#issuecomment-2585
 [fix29]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29455-e53a-72d2-9e80-66830c5a7509
@@ -211,6 +222,7 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [pr27]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/27
 [pr28]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/28
 [pr29]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/29
+[pr31]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/31
 [5779296]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/5779296e86b1691ceb2c2d61d5ecd5e1461aff52
 [3cfc4d3]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/3cfc4d3fdd2d1ffda757612e92992495187358d1
 [62f257c]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/62f257c7696b53a6173604d207e493034560a4f0
@@ -231,3 +243,5 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [9406e43]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/9406e43307f36109d11fd9c734dd7f5ea1106aad
 [e243e58]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/e243e58bbfc730a29212ad5002042db5d19f613b
 [b3bde0e]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/b3bde0e26c308989291a4d6e91c4bdaaa44faa02
+[6343669]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/63436691efffe7b3a38664e9ed2f30e05efda627
+[740d91d]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/740d91d45076daa2452459f4d88aafacb49395be

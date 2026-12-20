@@ -7,7 +7,9 @@ export async function checkNight(page, canvas, reload, capture) {
   const tap = (x, y) => canvas.tap({ position: { x, y } })
   const ready = async (mode, seed, order, grams) => {
     await clock.fastForward(50)
-    await checkAnnouncement(canvas, /^Ready.*Seed.*last serving/s)
+    await checkAnnouncement(canvas, mode === 'practice'
+      ? /^Ready.*Practice.*Seed.*return to the receipt.*score stays the same/s
+      : /^Ready.*Night Shift.*Seed.*last serving/s)
     assert.deepEqual(await canvas.evaluate(c => {
       const { mode, seed, order, state } = c.dataset
       const { tick, grams, phase } = JSON.parse(state)

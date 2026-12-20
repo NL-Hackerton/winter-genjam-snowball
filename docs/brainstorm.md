@@ -77,7 +77,7 @@ Engagement, presentation, innovation, theme and pylon traceability each earn up 
 
 ## Comparative scores
 
-These are design estimates before playtesting. Fun, novelty, theme and code-drawn presentation run from **1 weak to 5 strong**. Build risk runs from **1 low to 5 high** for the 2.5-day implementation window. Read risk separately. A high risk score is a warning.
+These design estimates predate the play checks (automated walkthroughs and developer runs). Fun, novelty, theme and code-drawn presentation run from **1 weak to 5 strong**. Build risk runs from **1 low to 5 high** for the 2.5-day implementation window. Read risk separately. A high risk score is a warning.
 
 | Concept | Loop fun | Novelty | Theme | Presentation | Build risk | Biggest uncertainty |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
