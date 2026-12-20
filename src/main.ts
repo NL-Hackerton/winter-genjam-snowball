@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
-import { CEILING_Y, FLOOR_Y, SECTION_LENGTH, START_RADIUS, START_Y, TICK_HZ } from './sim/constants'
-import { order1, readyOrder, step } from './sim/order'
+import { CEILING_Y, FLOOR_Y, SECTION_LENGTH, START_G, START_Y } from './sim/constants'
+import { advanceFrame, order1, radius, readyOrder } from './sim/order'
 
 const plum = 0x291632
 const peach = 0xffb66b
@@ -9,9 +9,11 @@ const ballX = 180
 const stripeSpacing = 40
 
 class FlatStretch extends Phaser.Scene {
-  private order = readyOrder()
-  private launch = false
-  private accumulator = 0
+  private frame = { order: readyOrder(), accumulator: 0 }
+  private pressed = false
+  private space?: Phaser.Input.Keyboard.Key
+  private pointer?: Phaser.Input.Pointer
+  private ball!: Phaser.GameObjects.Graphics
   private track!: Phaser.GameObjects.Graphics
   private label!: Phaser.GameObjects.Text
   private prompt!: Phaser.GameObjects.Text
@@ -30,8 +32,10 @@ class FlatStretch extends Phaser.Scene {
       this.track.lineBetween(x, FLOOR_Y + 22, x + 20, FLOOR_Y + 4)
     }
 
-    this.add.circle(ballX, START_Y, START_RADIUS, cream)
-    for (const offset of [4, 14]) this.add.circle(ballX + offset, START_Y - 3, 2.5, plum)
+    this.ball = this.add.graphics({ x: ballX })
+    this.ball.fillStyle(cream).fillCircle(0, 0, radius(START_G))
+    this.ball.fillStyle(plum)
+    for (const offset of [4, 14]) this.ball.fillCircle(offset, -3, 2.5)
 
     this.label = this.add.text(width / 2, 20, '', {
       font: 'bold 18px monospace', color: '#291632', letterSpacing: 2,
@@ -39,35 +43,42 @@ class FlatStretch extends Phaser.Scene {
     this.heading = this.add.text(width / 2, START_Y - 30, 'The Diner', {
       font: 'bold italic 64px Georgia, serif', color: '#FFF5DC',
     }).setOrigin(0.5)
-    this.prompt = this.add.text(width / 2, START_Y + 36, 'Press Space, click or tap to start', {
+    this.prompt = this.add.text(width / 2, START_Y + 36, 'Hold to lift · Release to coast', {
       font: 'bold 22px sans-serif', color: '#62EAD6',
     }).setOrigin(0.5)
 
-    this.input.keyboard?.addKey('SPACE').once(Phaser.Input.Keyboard.Events.DOWN, () => {
-      this.launch = true
+    this.space = this.input.keyboard?.addKey('SPACE')
+    this.space?.on(Phaser.Input.Keyboard.Events.DOWN, () => {
+      this.pressed = true
     })
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      if (pointer.primaryDown) this.launch = true
+      if (!pointer.primaryDown) return
+      this.pointer = pointer
+      this.pressed = true
     })
     this.drawOrder()
   }
 
   update(_time: number, delta: number) {
-    if (this.order.phase === 'finished' || (this.order.phase === 'ready' && !this.launch)) return
+    const { phase } = this.frame.order
+    if (phase !== 'running' && !(phase === 'ready' && this.pressed)) return
 
-    // Accumulate in thousandths of a tick, discarding all time spent waiting.
-    this.accumulator += delta * TICK_HZ
-    while (this.accumulator >= 1000) {
-      this.order = step(this.order, this.launch)
-      this.launch = false
-      this.accumulator -= 1000
-    }
+    this.frame = advanceFrame(this.frame, delta, () => {
+      // Keep a tap that began and ended between ticks for exactly one step.
+      const held = this.pressed || this.space?.isDown || this.pointer?.primaryDown
+      this.pressed = false
+      return Boolean(held)
+    })
     this.drawOrder()
   }
 
   private drawOrder() {
-    const { phase, tick, distance } = this.order
+    const { phase, tick, distance, y, grams } = this.frame.order
     this.game.canvas.dataset.tick = String(tick)
+    this.game.canvas.dataset.y = String(y)
+    this.game.canvas.dataset.grams = String(grams)
+    this.ball.y = y
+    this.ball.setVisible(grams > 0).setScale(radius(grams) / radius(START_G))
     this.track.x = -(distance % stripeSpacing)
     const count = order1.sections.length
     const section = Math.min(count, Math.floor(distance / SECTION_LENGTH) + 1)
@@ -75,6 +86,7 @@ class FlatStretch extends Phaser.Scene {
     this.heading.setVisible(phase !== 'running')
     this.prompt.setVisible(phase === 'ready')
     if (phase === 'finished') this.heading.setText('Finish')
+    if (phase === 'melted') this.heading.setText('Melted')
   }
 }
 

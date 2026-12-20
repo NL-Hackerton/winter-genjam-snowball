@@ -37,10 +37,27 @@ try {
     await page.clock.runFor(2000)
     assert.equal(await canvas.getAttribute('data-tick'), '0')
 
+    const flight = () => canvas.evaluate(({ dataset }) => ({
+      tick: Number(dataset.tick), y: Number(dataset.y), grams: Number(dataset.grams),
+    }))
     await canvas.click()
     await page.clock.runFor(200)
-    const tick = Number(await canvas.getAttribute('data-tick'))
+    const coast = await flight()
+    const { tick } = coast
     assert.ok(tick >= 11 && tick <= 13, `Unexpected tick after launch: ${tick}`)
+    assert.ok(coast.y > 280)
+    assert.ok(Math.abs(coast.grams - (100 - (0.65 * tick + 2.4) / 60)) < 1e-9)
+
+    await page.keyboard.down('Space')
+    await page.clock.runFor(250)
+    const lift = await flight()
+    assert.ok(lift.y < 280)
+    assert.ok(Math.abs(coast.grams - lift.grams - (lift.tick - tick) * 3.05 / 60) < 1e-9)
+    await page.keyboard.up('Space')
+    await page.clock.runFor(800)
+    const fall = await flight()
+    assert.ok(fall.y > lift.y)
+    assert.ok(Math.abs(lift.grams - fall.grams - (fall.tick - lift.tick) * 0.65 / 60) < 1e-9)
     assert.deepEqual(errors, [])
     console.log(`${url} loaded in iframe, 960×540, idle tick 0, launch tick ${tick}`)
   } finally {

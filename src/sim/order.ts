@@ -1,4 +1,8 @@
-import { SCROLL_SPEED, SECTION_LENGTH, TICK_HZ } from './constants'
+import {
+  CEILING_Y, FLOOR_Y, GRAVITY, HIT_DAMAGE, HIT_GRACE, KICK_SPEED, MASS_BASE, MASS_SCALE,
+  MAX_G, MAX_SPEED_Y, PASSIVE_MELT, RADIUS_BASE, RADIUS_SCALE, SCROLL_SPEED, SECTION_LENGTH,
+  START_G, START_VY, START_Y, THRUST, THRUST_MELT, TICK_HZ,
+} from './constants'
 
 export const order1 = {
   number: 1,
@@ -13,19 +17,78 @@ export const order1 = {
 export const courseLength = order1.sections.reduce((sum, section) => sum + section.length, 0)
 
 export interface OrderState {
-  phase: 'ready' | 'running' | 'finished'
+  phase: 'ready' | 'running' | 'finished' | 'melted'
   tick: number
   distance: number
+  y: number
+  vy: number
+  grams: number
+  nextHitTick: number
+  hit: boolean
 }
 
 export function readyOrder(): OrderState {
-  return { phase: 'ready', tick: 0, distance: 0 }
+  return {
+    phase: 'ready', tick: 0, distance: 0, y: START_Y, vy: START_VY,
+    grams: START_G, nextHitTick: 0, hit: false,
+  }
 }
 
-export function step(state: OrderState, launch: boolean): OrderState {
-  if (state.phase === 'finished' || (state.phase === 'ready' && !launch)) return state
+export function radius(grams: number) {
+  return RADIUS_BASE + RADIUS_SCALE * Math.sqrt(grams / START_G)
+}
 
+export function step(state: OrderState, held: boolean): OrderState {
+  if (state.phase === 'finished' || state.phase === 'melted') return state
+  if (state.phase === 'ready' && !held) return state
+
+  const mass = MASS_BASE + MASS_SCALE * (state.grams / START_G)
+  const ay = GRAVITY - (held ? THRUST / mass : 0)
+  let vy = Math.max(-MAX_SPEED_Y, Math.min(MAX_SPEED_Y, state.vy + ay / TICK_HZ))
+  let y = state.y + vy / TICK_HZ
   const tick = state.tick + 1
   const distance = Math.min(courseLength, tick * SCROLL_SPEED / TICK_HZ)
-  return { tick, distance, phase: distance === courseLength ? 'finished' : 'running' }
+  const cost = (PASSIVE_MELT + (held ? THRUST_MELT : 0)) / TICK_HZ
+  let grams = Math.max(0, Math.min(MAX_G, state.grams - cost))
+  let nextHitTick = state.nextHitTick
+  let hit = false
+
+  if (grams > 0) {
+    const r = radius(grams)
+    const top = CEILING_Y + r
+    const bottom = FLOOR_Y - r
+    if (y <= top || y >= bottom) {
+      const direction = y <= top ? 1 : -1
+      y = y <= top ? top : bottom
+      // The incoming tick is the zero-based index of this contact.
+      if (state.tick >= nextHitTick) {
+        hit = true
+        nextHitTick = state.tick + HIT_GRACE
+        grams = Math.max(0, grams - HIT_DAMAGE)
+        vy = direction * KICK_SPEED
+      } else if (vy * direction < 0) {
+        vy = 0
+      }
+    }
+  }
+
+  const phase = grams === 0 ? 'melted' : distance === courseLength ? 'finished' : 'running'
+  return { phase, tick, distance, y, vy, grams, nextHitTick, hit }
+}
+
+export interface Frame {
+  order: OrderState
+  accumulator: number
+}
+
+export function advanceFrame(frame: Frame, deltaMs: number, heldAt: (tick: number) => boolean): Frame {
+  let { order, accumulator } = frame
+  // Count thousandths of a tick so a 30 Hz frame yields two steps and a 120 Hz frame half a step.
+  accumulator += deltaMs * TICK_HZ
+  while (accumulator >= 1000) {
+    order = step(order, heldAt(order.tick))
+    accumulator -= 1000
+    if (order.phase !== 'running') return { order, accumulator: 0 }
+  }
+  return { order, accumulator }
 }
