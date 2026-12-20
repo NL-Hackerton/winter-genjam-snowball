@@ -27,7 +27,7 @@ Finish all three orders to unlock **Night Shift**. On the campaign receipt, pres
 | Uploaded ZIP | [`a-snowball-in-hell-web.zip`](docs/issues/pt-34.md#package) · 431,795 bytes |
 | SHA-256 | `905f85d25ce4f3a6cff0062ec5b4da7a334cb0002a73ec5634e6ee4bbe7b1ca6` |
 | Cover | [`cover.png`](itch/cover.png) |
-| Screenshots | [`diner-draft.png`](itch/diner-draft.png), [`banquet-split.png`](itch/banquet-split.png), [`receipt.png`](docs/captures/pt-34/receipt.png) |
+| Screenshots | [`itch/diner-draft.png`](itch/diner-draft.png), [`itch/banquet-split.png`](itch/banquet-split.png), [`itch/receipt.png`](itch/receipt.png) |
 | Jam entry | [Winter GenJam 2026 on Hypolayer](https://git.hypolayer.com/jams/winter-genjam-2026) |
 
 ## How this was built
@@ -56,7 +56,7 @@ Starting with the [title screen][58aa030], each session ran `pylon commit` itsel
 
 Hypolayer created the merges. Their rows link the PR review or, when there was no review, the work being merged. The [PR #20 merge page][d7010b6] also lists the [#17 session][captures], which began after the merge. A dash means no corresponding session, issue or PR.
 
-The map covers all 42 commits on main through [PR #36][pr36], oldest first. The final row identifies the pull request containing this README edit for [#35][i35] by branch name.
+The map covers all 44 commits on main through [PR #37][pr37], oldest first. Only the final row uses a branch name and “This pull request” to identify the [#38][i38] change that updates this map.
 
 | Commit | Change | Session | Issue | PR |
 | --- | --- | --- | --- | --- |
@@ -102,7 +102,11 @@ The map covers all 42 commits on main through [PR #36][pr36], oldest first. The 
 | [66a86c2][66a86c2] | Merge submission polish | [Review][review33] | [#32][i32] | [#33][pr33] |
 | [77a0ced][77a0ced] | [Show Night Shift, explain frame gaps and suggest landscape](docs/issues/pt-34.md) | [Implementation][visible34] | [#34][i34] | [#36][pr36] |
 | [cff078d][cff078d] | Merge Night Shift and pause changes | [Review][review36] | [#34][i34] | [#36][pr36] |
-| `issue-35-docs-release` | [Complete the map and record the release](docs/issues/pt-35.md) | [Documentation][docs35] | [#35][i35] | This pull request |
+| [deeed39][deeed39] | [Complete the map and record the release](docs/issues/pt-35.md) | [Documentation][docs35] | [#35][i35] | [#37][pr37] |
+| [345842b][345842b] | Merge the commit map and release notes | [PR work][docs35] | [#35][i35] | [#37][pr37] |
+| `issue-38-final-docs` | [Refresh the receipt and update the map](docs/issues/pt-38.md) | [Documentation][docs38] | [#38][i38] | This pull request |
+
+Pylon finds no Codex prompt and prints “skipping” for [2213db1][2213db1] ([session on #14][i14]), [3573374][3573374] ([session on #15][i15]) and [48c8501][48c8501] ([session on #10][i10]) because all three were registered as Claude Code commits before Codex became the default agent.
 
 ## Reproduce the build
 
@@ -187,9 +191,11 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [i32]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/32
 [i34]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/34
 [i35]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/35
+[i38]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/38
 [review33]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29469-a454-7e02-a9f3-f3c2b4180989
 [review36]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29488-4b94-7da1-976e-7e61f05f3183
 [docs35]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2948b-e251-7291-9294-4ab3a4778617
+[docs38]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29494-969a-7262-a285-5ce3a27cc9c6
 [history30]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2945b-649c-76f0-893f-4851e51f062e
 [final32]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29466-5882-72c2-b102-0dcdcb289fa8
 [visible34]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29482-c4ff-7b30-9537-a9bb23016c89
@@ -249,6 +255,7 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [pr31]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/31
 [pr33]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/33
 [pr36]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/36
+[pr37]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/37
 [5779296]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/5779296e86b1691ceb2c2d61d5ecd5e1461aff52
 [3cfc4d3]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/3cfc4d3fdd2d1ffda757612e92992495187358d1
 [62f257c]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/62f257c7696b53a6173604d207e493034560a4f0
@@ -275,3 +282,5 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [66a86c2]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/66a86c2dd6b08be2f9393334690db5f8c0495ea0
 [77a0ced]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/77a0ced9a14ba3d66ea8d7d05d40cb3d3582d99a
 [cff078d]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/cff078da8aaa9c6706338ba883b1e2c9f59cc346
+[deeed39]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/deeed397d57f20f8748dd6229459f924a3d194a2
+[345842b]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/345842bed7a9579f5e74a02dbb3edecfa26235d2
