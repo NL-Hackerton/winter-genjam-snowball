@@ -61,6 +61,28 @@ export async function checkControls(page, canvas) {
     await retry()
   }
 
+  // Click Resume, then press again at the same point before the countdown ends.
+  await keyboard.press('Space')
+  await frames(clock, 500)
+  const falling = await state(canvas)
+  await keyboard.press('Escape')
+  await checkAnnouncement(canvas, /Paused.*Sound on \[M\]/s)
+  await keyboard.press('m')
+  await checkAnnouncement(canvas, /Paused.*Muted \[M\]/s)
+  await keyboard.press('m')
+  await checkAnnouncement(canvas, /Paused.*Sound on \[M\]/s)
+  await mouse.click(finger.x, finger.y)
+  await frames(clock, 200)
+  await mouse.down({ clickCount: 2 })
+  await frames(clock, 400)
+  assert.deepEqual(await state(canvas), falling)
+  await frames(clock, 100)
+  await mouse.up({ clickCount: 2 })
+  const held = await state(canvas)
+  assert.equal(held.tick, falling.tick + 6)
+  assert.ok(Math.abs(falling.grams - held.grams - 6 * 3.05 / 60) < 1e-9)
+  await retry()
+
   await touch('touchStart', finger)
   await touch('touchCancel')
   await clock.fastForward(100)

@@ -3,7 +3,7 @@ import { customer } from './art/customer'
 import { FlightEffects } from './art/effects'
 import { backBar, course, ghostPath, lowLaneGuide } from './art/fountain'
 import {
-  contains, countdown, ghostButton, ghostText, hud, mute, pause, ready, readyPause, retry, snowball, soundButton,
+  contains, countdown, ghostButton, ghostText, hud, mute, pause, ready, readyPause, retry, snowball, soundButton, soundText,
 } from './art/hud'
 import { headline, plum } from './art/ink'
 import { Soundtrack } from './audio/soundtrack'
@@ -200,6 +200,7 @@ class Flight extends Phaser.Scene {
   }
 
   private describe(text: string) {
+    if (this.menu?.screen !== 'title') text += `\n${soundText(this.audio.muted)}`
     if (this.canTapGhost) text += `\n${ghostText(this.ghostSetting)}`
     // Animated menus and flight redraw frequently. Announce only a change of text.
     if (this.game.canvas.getAttribute('aria-label') === text) return

@@ -43,6 +43,20 @@ test('ghost dots straddle the ball at distance 30, halfway between two samples',
   ])
 })
 
+test('ghost dots keep a plum outline and stay visible out to both ends of the path', () => {
+  const opacity: number[] = []
+  const brush = {
+    ...pen,
+    get globalAlpha() { return opacity.at(-1) ?? 1 },
+    set globalAlpha(value: number) { opacity.push(value) },
+  }
+  ghostPath(brush, Array(26).fill(280), 160)
+  expect(Math.min(...opacity)).toBeGreaterThanOrEqual(0.4)
+  expect(Math.max(...opacity)).toBe(1)
+  expect(dot).toHaveBeenCalledWith(brush, ballX, 280, 4.5, palette.plum)
+  expect(dot).toHaveBeenCalledWith(brush, ballX, 280, 3, mint)
+})
+
 test.each([0.01, 1, 25, 100, 150])('draws the collision circle, reference and label at %s g', grams => {
   snowball(pen, { ...readyOrder(), grams })
   expect(dot).toHaveBeenCalledWith(pen, 0, 0, radius(grams), cream)

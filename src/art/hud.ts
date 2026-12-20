@@ -31,6 +31,10 @@ export function ghostButton(c: Pen, visible?: boolean) {
   else button(c, { ...pause, text }, visible ? mint : peach, 10)
 }
 
+export function soundText(muted: boolean) {
+  return muted ? 'Muted [M]' : 'Sound on [M]'
+}
+
 export function soundButton(c: Pen, muted: boolean) {
   button(c, mute, muted ? peach : mint)
   c.save()

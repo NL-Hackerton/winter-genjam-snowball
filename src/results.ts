@@ -1,5 +1,5 @@
 import { delivery } from './art/customer'
-import { button, contains, ghostText, type Button } from './art/hud'
+import { button, contains, ghostText, soundText, type Button } from './art/hud'
 import { box, cream, fire, headline, label, labelWidth, mint, path, peach, plum, star, type Pen } from './art/ink'
 import { setting, titleArt, titleLines } from './art/title'
 import type { Point } from './controls'
@@ -170,7 +170,7 @@ export function showTitle(c: Pen, time: number, unlocked: boolean, muted: boolea
   if (unlocked) actions.push({ action: 'night', text: 'Night Shift [N]', x: 480, y: 368, width: 318, height: 54 })
   for (const b of actions) button(c, b, b.action === 'again' ? mint : peach, b.action === 'again' ? 20 : 17)
   const offset = fullscreen === 'unavailable' ? 135 : 0
-  const sound: MenuButton = { action: 'mute', text: muted ? 'Muted [M]' : 'Sound on [M]',
+  const sound: MenuButton = { action: 'mute', text: soundText(muted),
     x: 228 + offset, y: 30, width: 214, height: 44 }
   setting(c, sound, muted ? 'muted' : 'sound', muted ? peach : mint)
   actions.push(sound)

@@ -85,8 +85,9 @@ export function bindControls(scene: Phaser.Scene, actions: {
     const action = actions.press(point)
     // Touch grants fullscreen activation on pointerup. Cancellation discards it.
     if (typeof action === 'function') onRelease = action
-    menuClick = action !== true
-    if (action === true || action === 'hold') input.press('pointer', action === true)
+    // Resume can be followed by a second press held through the countdown.
+    menuClick = action !== true && action !== 'hold'
+    if (!menuClick) input.press('pointer', action === true)
   }
 
   canvas.addEventListener('pointerdown', event => {

@@ -322,7 +322,7 @@ async function checkGame(browser, url) {
     assert.deepEqual((await result()).replace(/ +/g, ' ').split('\n'), [
       'Shift receipt · WIN', 'ORDER SERVED BEST',
       'The Diner 63 g 63 g', 'The Foundry 0 g 0 g', 'The Banquet 56 g 56 g',
-      '', 'TOTAL 119 g 2 of 3 served', 'Play Again [Space]', 'Night Shift [N]', 'Title [T]', 'Ghost on [G]',
+      '', 'TOTAL 119 g 2 of 3 served', 'Play Again [Space]', 'Night Shift [N]', 'Title [T]', 'Sound on [M]', 'Ghost on [G]',
     ])
     await checkAnnouncement(canvas, /Shift receipt.*TOTAL 119 g/s)
     const receipt = await capture('win')

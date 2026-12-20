@@ -59,7 +59,7 @@ export async function checkNight(page, canvas, reload, capture) {
   const receipt = await menu()
   assert.equal(receipt, [
     'Night Shift', 'Seed 2026', `Streak 1 · ${grams} g`, `Best 1 · ${grams} g`,
-    'New Shift [Space]', 'Practice Last [R]', 'Title [T]', 'No ghost yet',
+    'New Shift [Space]', 'Practice Last [R]', 'Title [T]', 'Sound on [M]', 'No ghost yet',
   ].join('\n'))
 
   await tap(390, 437)
