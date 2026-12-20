@@ -4,6 +4,31 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkControls, checkRestarts } from './check-controls.mjs'
 
+// Check the composited frame, including anything that might obscure the ball.
+// The Diner rim is less than a pixel wide, so allow antialiasing at both edges.
+async function checkGrowth(page, png, y) {
+  const visible = await page.evaluate(async ({ image, y }) => {
+    const frame = new Image()
+    frame.src = `data:image/png;base64,${image}`
+    await frame.decode()
+    const c = new OffscreenCanvas(960, 540).getContext('2d')
+    c.drawImage(frame, 0, 0)
+    const top = Math.floor(y) - 34
+    const size = 68
+    const pixels = c.getImageData(180 - size / 2, top, size, size).data
+    let rim = 0
+    let ring = 0
+    for (let i = 0; i < pixels.length; i += 4) {
+      const d = Math.hypot(i / 4 % size + 0.5 - size / 2, top + Math.floor(i / 4 / size) + 0.5 - y)
+      const [r, g, b] = pixels.subarray(i, i + 3)
+      if (d > 32 && d < 33 && r > 200 && g > 190 && b > 160) rim++
+      if (d > 30 && d <= 32 && r < 150 && g > 160 && b > 150) ring++
+    }
+    return { rim, ring }
+  }, { image: png.toString('base64'), y })
+  assert.ok(visible.rim > 5 && visible.ring > 40, `Missing cream rim or mint ring: ${JSON.stringify(visible)}`)
+}
+
 const server = await preview({
   base: '/itch/uploads/snowball/',
   appType: 'mpa',
@@ -41,6 +66,12 @@ try {
     await page.clock.runFor(2000)
     assert.equal(await canvas.getAttribute('data-tick'), '0')
 
+    const capture = async name => {
+      const clip = await canvas.boundingBox()
+      assert.deepEqual([clip.width, clip.height], [960, 540])
+      return page.screenshot({ clip, path: `docs/captures/3.1/${name}.png` })
+    }
+    await capture('diner')
     const flight = () => canvas.evaluate(({ dataset }) => ({
       tick: Number(dataset.tick), y: Number(dataset.y), grams: Number(dataset.grams),
     }))
@@ -78,15 +109,29 @@ try {
     }
     // Skip frames between changes of input, keeping each span at a whole
     // number of milliseconds so the game samples the same ticks.
-    const flyTrace = async (name, changeAt, held) => {
+    const flyTrace = async (name, { changeAt, held, captureTick }) => {
       const { inputs } = JSON.parse(await readFile(`docs/traces/${name}.json`, 'utf8'))
       if (changeAt !== undefined) inputs.fill(held, changeAt)
       for (let i = 0; i < inputs.length;) {
         let end = i + 1
         while (end < inputs.length && inputs[end] === inputs[i]) end++
+        if (i < captureTick && captureTick < end) end = captureTick
         if (inputs[i]) await page.keyboard.down('Space')
         else await page.keyboard.up('Space')
         await page.clock.fastForward((end - i) * 1000 / 60)
+        if (end === captureTick) {
+          const state = await canvas.evaluate(c => JSON.parse(c.dataset.state))
+          assert.equal(state.tick, end)
+          if (name === 'diner-recovery') {
+            assert.equal(state.recovery.draftId, 'draft-3-1')
+            assert.ok(state.tick <= 1200 && state.grams > 100)
+            await checkGrowth(page, await capture('diner-growth'), state.y)
+            console.log(`Diner draft two, tick ${end}, ${state.grams.toFixed(2)} g`)
+          } else {
+            assert.ok(state.distance >= 2200 && state.distance < 2800)
+            await capture('banquet-split')
+          }
+        }
         i = end
       }
       await page.keyboard.up('Space')
@@ -98,22 +143,24 @@ try {
     await canvas.click({ position: { x: 354, y: 342 } })
     await checkReady(1)
     await checkControls(page, canvas)
-    await flyTrace('diner-recovery')
+    await flyTrace('diner-recovery', { captureTick: 807 })
     assert.match(await result(), /Served · 62 g/)
     await page.keyboard.press('r')
     await checkReady(1)
     // Hold through the Diner finish and coast through the Banquet finish.
-    await flyTrace('diner-recovery', 2565, true)
+    await flyTrace('diner-recovery', { changeAt: 2565, held: true })
     assert.match(await result(), /Served · 42 g.*Best 62 g/s)
     await advance()
     await checkReady(2)
+    await capture('foundry')
     await canvas.click()
     await page.clock.fastForward(45000)
     assert.match(await result(), /Melted · 0 g/)
     await page.keyboard.press('Space')
     await checkReady(3)
+    await capture('banquet')
     await checkRestarts(page, canvas)
-    await flyTrace('banquet-low', 2406, false)
+    await flyTrace('banquet-low', { changeAt: 2406, held: false, captureTick: 660 })
     assert.match(await result(), /Served · 56 g.*Finish/s)
     await advance()
     await page.clock.runFor(50)
@@ -122,9 +169,20 @@ try {
       'The Diner 42 g 62 g', 'The Foundry 0 g 0 g', 'The Banquet 56 g 56 g',
       '', 'TOTAL 98 g 2 of 3 served', 'Play Again [Space]',
     ])
+    await capture('win')
     await page.keyboard.press('Space')
     await checkReady(1)
-    console.log('Retry and double activation verified, 42 + 0 + 56 = 98 g, WIN')
+    for (let order = 1; order <= 3; order++) {
+      await canvas.click()
+      await page.clock.fastForward(45000)
+      assert.match(await result(), /Melted · 0 g/)
+      await page.keyboard.press('Space')
+      await page.clock.runFor(50)
+    }
+    assert.match(await result(), /Shift receipt · LOSS.*TOTAL 0 g 0 of 3 served/s)
+    await capture('loss')
+    console.log('Retry and double activation verified, 42 + 0 + 56 = 98 g WIN, 0 g LOSS')
+    console.log('Seven 960×540 views saved to docs/captures/3.1/')
 
     await page.setContent(`<iframe width="960" height="540" src="${url}?tune"></iframe>`)
     await canvas.waitFor({ timeout: 10000 })

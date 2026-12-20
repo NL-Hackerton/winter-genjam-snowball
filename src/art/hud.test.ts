@@ -1,0 +1,94 @@
+import { beforeEach, expect, test, vi } from 'vitest'
+import recovery from '../../docs/traces/diner-recovery.json'
+import { CEILING_Y, FLOOR_Y, TICK_HZ } from '../sim/constants'
+import { radius, readyOrder, step } from '../sim/order'
+import { campaign, diner } from '../sim/routes'
+import { hud, pause, retry, snowball } from './hud'
+import { box, cream, dot, label, labelWidth, mint, palette, type Pen } from './ink'
+
+// Record the commands sent to the drawing primitives, without loading a browser.
+vi.mock('./ink', async importOriginal => ({
+  ...await importOriginal<typeof import('./ink')>(),
+  label: vi.fn(), box: vi.fn(), path: vi.fn(), dot: vi.fn(), star: vi.fn(),
+}))
+
+const ring = vi.fn()
+const strokes: string[] = []
+const pen = {
+  save() {}, restore() {}, translate() {}, scale() {}, clip() {}, beginPath() {}, setLineDash() {},
+  arc: ring, stroke() { strokes.push(pen.strokeStyle as string) },
+} as unknown as Pen
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  strokes.length = 0
+})
+
+test('the fountain uses the five design colors', () => {
+  expect(palette).toEqual({
+    plum: '#291632', fire: '#F04B37', peach: '#FFB66B', mint: '#62EAD6', cream: '#FFF5DC',
+  })
+})
+
+test.each([0.01, 1, 25, 100, 150])('draws the collision circle, reference and label at %s g', grams => {
+  snowball(pen, { ...readyOrder(), grams })
+  expect(dot).toHaveBeenCalledWith(pen, 0, 0, radius(grams), cream)
+  expect(ring).toHaveBeenCalledWith(0, 0, 32, 0, 2 * Math.PI)
+  expect(label).toHaveBeenCalledWith(pen, `${Math.max(1, grams)}%`, 180, expect.any(Number),
+    15, grams > 100 ? mint : cream)
+})
+
+test('Diner draft two draws cream outside the mint ring and reads above 100% by 20 s', () => {
+  let state = readyOrder()
+  for (const held of recovery.inputs.slice(0, 20 * TICK_HZ)) {
+    state = step(state, held, undefined, diner)
+    if (state.grams > 100) break
+  }
+  expect(state.tick).toBe(recovery.measurements.crossingTick)
+  expect(state.recovery?.draftId).toBe('draft-3-1')
+  snowball(pen, state)
+  const snow = vi.mocked(dot).mock.calls.find(call => call[4] === cream)!
+  expect(snow[3]).toBeGreaterThan(ring.mock.calls[0][2])
+  expect(strokes.at(-1)).toBe(mint)
+  expect(vi.mocked(label).mock.calls[0][1]).toBe('101%')
+})
+
+test('all flight labels, controls and progress segments fit the 960 × 540 HUD', () => {
+  for (const route of campaign) {
+    for (const [i, section] of route.sections.entries()) {
+      vi.clearAllMocks()
+      hud(pen, route, { ...readyOrder(), distance: section.x })
+      const labels = vi.mocked(label).mock.calls
+      expect(labels.map(call => call[1])).toEqual([
+        retry.text, pause.text, `Order ${route.number} · ${route.name}`, `${i + 1}/9`,
+      ])
+      for (const [, text, x, y, size] of labels) {
+        const half = labelWidth(text, size) / 2
+        expect(x - half).toBeGreaterThanOrEqual(0)
+        expect(x + half).toBeLessThanOrEqual(960)
+        expect(y - size).toBeGreaterThanOrEqual(0)
+        expect(y + size).toBeLessThan(CEILING_Y)
+      }
+      for (const [, x, y, w, h] of vi.mocked(box).mock.calls) {
+        expect(Math.min(x, y)).toBeGreaterThanOrEqual(0)
+        expect(x + w).toBeLessThanOrEqual(960)
+        expect(y + h).toBeLessThanOrEqual(CEILING_Y)
+      }
+    }
+  }
+})
+
+test('the percentage stays above the ring and clear of controls even at the bounds', () => {
+  for (const grams of [0.01, 1, 25, 100, 150]) {
+    for (const y of [CEILING_Y + radius(grams), FLOOR_Y - radius(grams)]) {
+      snowball(pen, { ...readyOrder(), grams, y })
+      const [, x, top, w, h] = vi.mocked(box).mock.lastCall!
+      expect(x).toBeGreaterThan(retry.x + retry.width / 2)
+      expect(x + w).toBeLessThan(pause.x - pause.width / 2)
+      expect(top).toBeGreaterThanOrEqual(0)
+      expect(top + h).toBeLessThan(y - Math.max(radius(grams), 32))
+      expect(top + h).toBeLessThan(540)
+      expect(labelWidth(vi.mocked(label).mock.lastCall![1], 15)).toBeLessThan(w)
+    }
+  }
+})
