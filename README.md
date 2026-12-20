@@ -14,3 +14,5 @@ To use the [M1 tuning harness](docs/issues/1.3.md), run `npm run dev` and append
 Both [flat flight bots](docs/PLAN.md#m1-prototype) passed with the original tuning. Run `npm test -- src/sim/bots.test.ts --silent=false` to print the measurements and verify the [saved traces](docs/traces/). The [maintainer play check](docs/playtest.md#m1-flat-flight) supported the [M1 GO for B](docs/PLAN.md#day-one-gono-go). Fresh-player sessions are planned for the end of M2.
 
 Normal play starts on the Diner. Run `npm test -- src/sim/routes.test.ts --silent=false` to reproduce the [M2 route checks](docs/PLAN.md#m2-core-loop), including the [Diner recovery](docs/traces/diner-recovery.json) and both Banquet finishes ([low](docs/traces/banquet-low.json), [high](docs/traces/banquet-high.json)). Each saved route trace includes the practiced bot’s height targets and one input per tick.
+
+Only Next and Finish [settle an order](docs/issues/2.4.md). Retry keeps the best catch in memory for that order. Run `npm run test:browser` to replay the three orders and verify that the receipt totals 98 g even after a retry and double-clicks.

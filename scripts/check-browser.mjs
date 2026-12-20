@@ -68,6 +68,61 @@ try {
     assert.ok(Math.abs(fall.grams - flame.grams - (flame.tick - fall.tick) * 0.65 / 60 - 8) < 1e-9)
     console.log(`${url} loaded in iframe, 960×540, idle tick 0, launch tick ${tick}, Diner flame hit`)
 
+    const result = () => canvas.getAttribute('aria-label')
+    const checkReady = async order => {
+      await page.clock.runFor(50)
+      assert.equal(await canvas.getAttribute('data-order'), String(order))
+      assert.deepEqual(await flight(), { tick: 0, y: 280, grams: 100 })
+      assert.equal(await result(), null)
+    }
+    // Skip frames between changes of input, keeping each span at a whole
+    // number of milliseconds so the game samples the same ticks.
+    const flyTrace = async (name, changeAt, held) => {
+      const { inputs } = JSON.parse(await readFile(`docs/traces/${name}.json`, 'utf8'))
+      if (changeAt !== undefined) inputs.fill(held, changeAt)
+      for (let i = 0; i < inputs.length;) {
+        let end = i + 1
+        while (end < inputs.length && inputs[end] === inputs[i]) end++
+        if (inputs[i]) await page.keyboard.down('Space')
+        else await page.keyboard.up('Space')
+        await page.clock.fastForward((end - i) * 1000 / 60)
+        i = end
+      }
+      await page.keyboard.up('Space')
+      assert.equal((await flight()).tick, 2700)
+    }
+    const advance = () => canvas.dblclick({ position: { x: 574, y: 342 } })
+    await page.clock.fastForward(45000)
+    assert.match(await result(), /Melted · 0 g/)
+    await canvas.click({ position: { x: 354, y: 342 } })
+    await checkReady(1)
+    await flyTrace('diner-recovery')
+    assert.match(await result(), /Served · 62 g/)
+    await page.keyboard.press('r')
+    await checkReady(1)
+    // Hold through the Diner finish and coast through the Banquet finish.
+    await flyTrace('diner-recovery', 2565, true)
+    assert.match(await result(), /Served · 42 g.*Best 62 g/s)
+    await advance()
+    await checkReady(2)
+    await canvas.click()
+    await page.clock.fastForward(45000)
+    assert.match(await result(), /Melted · 0 g/)
+    await page.keyboard.press('Space')
+    await checkReady(3)
+    await flyTrace('banquet-low', 2406, false)
+    assert.match(await result(), /Served · 56 g.*Finish/s)
+    await advance()
+    await page.clock.runFor(50)
+    assert.deepEqual((await result()).replace(/ +/g, ' ').split('\n'), [
+      'Shift receipt · WIN', 'ORDER SERVED BEST',
+      'The Diner 42 g 62 g', 'The Foundry 0 g 0 g', 'The Banquet 56 g 56 g',
+      '', 'TOTAL 98 g 2 of 3 served', 'Play Again [Space]',
+    ])
+    await page.keyboard.press('Space')
+    await checkReady(1)
+    console.log('Retry and double activation verified, 42 + 0 + 56 = 98 g, WIN')
+
     await page.setContent(`<iframe width="960" height="540" src="${url}?tune"></iframe>`)
     await canvas.waitFor({ timeout: 10000 })
     const form = iframe.locator('#tuning')
