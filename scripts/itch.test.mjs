@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { titleLines } from '../src/art/title'
 
-test('the itch opening line matches the title and design verbatim', () => {
+test('the itch opening line matches the title, design and README verbatim', () => {
   const [opening] = readFileSync('itch/page.md', 'utf8').split(/\r?\n/)
   const design = readFileSync('docs/DESIGN.md', 'utf8')
   expect(opening).toBe(titleLines[1])
   expect(design.split(/\r?\n/)).toContain(`> ${opening}`)
+  expect(readFileSync('README.md', 'utf8').split(/\r?\n/)).toContain(opening)
 })
 
 test('itch stills have PNG headers, the requested sizes and distinct screenshot hashes', () => {
@@ -18,6 +19,7 @@ test('itch stills have PNG headers, the requested sizes and distinct screenshot 
     return createHash('sha256').update(bytes).digest('hex')
   }
   png('cover', 630, 500)
+  expect(readFileSync('docs/captures/4.4/cover.png').equals(readFileSync('itch/cover.png'))).toBe(true)
   const hashes = ['diner-draft', 'banquet-split', 'receipt'].map(name => png(name, 960, 540))
   expect(new Set(hashes).size).toBe(3)
 })
