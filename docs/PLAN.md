@@ -1,0 +1,53 @@
+# A Snowball in Hell — delivery plan
+
+Build against [DESIGN.md](DESIGN.md). Budget about 2.5 implementation days, then reserve time for playtests, packaging and submission before **24 December 2026, 15:00 UTC**. Finish M1 on day one before spending time on authored courses or presentation.
+
+Each checkbox is a feature issue. Work in one focused pylon session per issue, with one small pylon commit linking the issue, milestone and evidence. Record decisions, measurements and cuts in the session. The checks below describe work to implement, not completed tests.
+
+## Verification contract
+
+- Make `npm test` run Vitest once, including headless simulations. Make `npm run build` type-check and build with Vite. Run both for every issue. From M1 onward fail the build if the sum of all regular files in a clean `dist/` exceeds **8 MiB (8,388,608 bytes)**. This is a project budget. Keep marketing captures outside the build.
+- Add a scripted browser check for UI issues. Drive the production build under a nested path in an iframe. Use simulated input, a controllable clock and observable state or events for assertions. Fail on console errors and missing assets.
+- Use the same pure step function in the harness, bots and game. Fix seed 2026 for the baseline. Log the course, tuning, seed, active ticks, held ticks, hit count, grams gained, grams lost and final grams. Compare unrounded grams to the 30% threshold.
+
+## M1 prototype
+
+- [ ] **1.1 · Set up the playable flat stretch.** Install Phaser 4, Vite, TypeScript and Vitest, lock dependencies and set `base: './'`. Use nine flat sections as the order 1 prototype. Verify a fresh build loads under a subpath, the canvas is 960×540, and an unstarted order stays at tick zero.
+- [ ] **1.2 · Implement flight and melt.** Unit-test a coast step and a powered step against the design equations. Check both speed limits, 25 g and 100 g radii, decreasing lift as mass grows, passive and powered costs, hot bounds, grace expiry and immediate loss at zero. Replaying identical inputs at 30, 60 and 120 render frames per second must give identical state after the same active ticks.
+- [ ] **1.3 · Build the tuning harness.** Allow gravity, thrust and both melt rates to be varied on the flat course. Show live height, velocity, held time and grams. Export a repeatable input trace and measured outcome. A test must replay the trace twice with identical events and finish state. Reset restores checked-in defaults.
+- [ ] **1.4 · Establish the flight budget.** Start both bots at y 280. At tick zero and every 24 ticks thereafter, the beginner bot holds if `y + 0.15 * vy >= 280`, otherwise it releases. Keep that input until the next decision. The practiced bot uses the same rule every 6 ticks. Assert both reach 9,000 px at tick 2,700, the beginner has **≥30 g** left and the practiced bot delivers **≥5 g more**. Tune the shared constants first. Keep both controllers fixed and save the measurements.
+
+### Day-one go/no-go
+
+Have a first-time player try the same flat order with only the hold/release prompt. Record their first arrival or melt and one short retry for feedback. Check that they can coast and see why a shorter puff saves snow. After tuning, use a fresh first attempt for the final check.
+
+**Go** only when the beginner bot and the first-time player each finish with at least 30% remaining by the end of M1. **No-go** if either still misses the target at the deadline. Switch to A, [Don't Wake the Moon](brainstorm.md#finalist-a--dont-wake-the-moon), record the failed measurements and replan the remaining milestones around A. Do not proceed to B's course production on a bot pass alone.
+
+## M2 core loop
+
+- [ ] **2.1 · Compile the seven section types.** Test flat, floor flames, ceiling heat, draft column, drift patch, pipe gap and low/high split from data. Assert unique pickup IDs, local-to-world offsets, open seams, circle tangency, clearance at two radii and one hit for simultaneous contacts. Verify damage at tick 0 and 45 with none in between.
+- [ ] **2.2 · Add snow recovery.** Test draft entry and exit, lift without thrust, net packing after melt, one pickup per patch, cap at 150 g and a larger hit circle after recovery. A zero-gram ball cannot be revived on the same tick.
+- [ ] **2.3 · Author the three routes.** Assert section order, variants, 9,000 px length and a reachable catch on each via recorded input or a bot. Keep the flat regression. Run the unchanged M1 beginner bot on the **actual Diner** and require ≥30 g at the catch. Require the practiced bot to beat it by ≥5 g. Include a trace through each split lane.
+- [ ] **2.4 · Settle orders and print results.** Test catch, melt on the finish tick, rounding a positive fraction to at least 1 g, and a maximum 450 g shift. Exercise all eight three-order success patterns. Expect a win exactly when at least two succeed. Verify the receipt shows 98 g for 42, 0 and 56 g, and double activation cannot settle twice.
+- [ ] **2.5 · Wire controls, pause and instant retry.** Replay equivalent Space, mouse and touch holds and compare states. Test tap, pointer cancel, focus loss and resume without catch-up. From flight and results, time ten restarts each in the loaded browser. Every restart must draw the same order ready in **<500 ms**, preserving seed and settled slots while clearing pickups, stale input and pending effects.
+
+## M3 juice and audio
+
+- [ ] **3.1 · Draw the soda fountain and HUD.** Test the palette against the five design hex values. Assert render commands use the simulated radius, constant reference ring and correct percentage at 1, 25, 100 and 150 g. Capture all three customers and the win and loss receipts. Check HUD bounds at 960×540.
+- [ ] **3.2 · Add impact and particles.** With a fake clock, verify one hit produces one steam burst, a 60 ms freeze and a shake bounded by 4 px for 120 ms. Assert no HUD offset or extra simulation ticks. Check thrust and packing emit powder in opposite directions. Replaying with effects disabled must preserve the score and course.
+- [ ] **3.3 · Score the action with ZzFX.** Stub the audio sink. Assert silence before interaction and while muted, one cue per discrete design event, increasing whistle frequency at 150, 100, 25 and 1 g in that order, and no lingering thrust sound on pause, retry or receipt.
+
+## M4 ship
+
+- [ ] **4.1 · Unlock night shift.** Test unlock after both winning and losing campaigns. For seeds 0–99, compare repeated shuffles, check the specified section counts and flat ends, and require more than one distinct layout across seeds. Simulate 100 successive catches without a forced ending. Verify first melt ends ranking, a retry repeats the same route and practice cannot change the banked record.
+- [ ] **4.2 · Replay the best ghost.** Verify six-tick sampling, alignment at a known distance, replacement only by a better catch and rejection of mismatched seeds or rules versions. Test reload, unavailable storage and ghost off. The same inputs must yield identical outcomes with and without a ghost.
+- [ ] **4.3 · Finish the title and iframe flow.** Assert the [theme statement](DESIGN.md#why-it-fits-the-theme) matches the title and opening itch copy verbatim. Automate title → ready → flight → results → receipt → night shift. Test 960×540, 640×360 and 390×844 frames, touch after rotation, fullscreen entry and exit, and denied fullscreen. Assert centered 16:9 fit, no cropped controls and accurate pointer mapping.
+- [ ] **4.4 · Capture page assets.** Validate a 630×500 cover, one looping multi-frame GIF and three distinct 960×540 screenshots. Check image headers, frame counts and dimensions. Capture the screenshots from scripted Diner draft, Banquet split and receipt states and compare hashes to reject duplicates.
+- [ ] **4.5 · Document the build history.** Add **How this was built** to the README. Link the pylon sessions, milestone and release plans, brainstorm, selection, tuning and route decision commits. Record tested Node/npm versions and clean checkout, install, test, build, archive and preview steps. Check local links, resolve commit IDs and run those instructions from a clean checkout.
+- [ ] **4.6 · Package the itch build.** Run `npm ci`, the full test suite, build and browser checks. Zip the contents of `dist/` with `index.html` at archive root. Assert the 8 MiB unpacked budget, relative asset URLs and no missing or external runtime resources. Extract into a fresh subdirectory and replay the Diner smoke test from the archive.
+
+## Release plan
+
+1. **23 December · Candidate.** Record the candidate commit, pylon session links, test outputs, archive size and checksum. Confirm the public hypolayer repository shows the sessions and decision history. Check mirror status early enough to resolve missing links.
+2. **24 December · Staging.** Upload the verified HTML5 ZIP and page assets to an itch draft. Check the exact opening copy, readable controls, sound unlock, touch hold and release on a phone, and fullscreen entry and exit in the actual embed. Play through the receipt and retry once. These hands-on checks supplement the automated gates.
+3. **Before 15:00 UTC · Submit.** Leave a two-hour buffer. Publish the tested itch page, submit it to Winter GenJam and enter the public pylon-linked repository on hypolayer. Verify both entries while signed out. Record live links and the matching commit. For a blocker, retest the fix or restore the last verified archive.
