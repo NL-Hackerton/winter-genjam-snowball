@@ -9,8 +9,9 @@ import { checkGhost } from './check-ghost.mjs'
 import { advanceActive, checkImpact } from './check-impact.mjs'
 import { checkFrames, checkTitle } from './check-title.mjs'
 import { checkNight } from './check-night.mjs'
-import { checkItch, makeGif } from './check-itch.mjs'
+import { archiveFiles, checkArchiveAssets, checkItch, makeGif } from './check-itch.mjs'
 
+const extracted = process.argv[2] === '--extracted' ? process.argv[3] : undefined
 const captureItch = process.argv.includes('--capture-itch')
 
 // Check the composited frame, including anything that might obscure the ball.
@@ -40,6 +41,7 @@ async function checkGrowth(page, png, y) {
 
 const server = await preview({
   base: '/itch/uploads/snowball/',
+  build: { outDir: extracted ?? 'dist' },
   appType: 'mpa',
   preview: { host: '127.0.0.1', port: 0 },
 })
@@ -49,8 +51,17 @@ try {
     args: process.env.CHROMIUM_SINGLE_PROCESS ? ['--single-process'] : [],
   })
   try {
-    const page = await browser.newPage({ hasTouch: true, viewport: { width: 1280, height: 960 } })
-    const url = server.resolvedUrls.local[0]
+    await checkGame(browser, server.resolvedUrls.local[0])
+  } finally {
+    await browser.close()
+  }
+} finally {
+  await server.close()
+}
+
+async function checkGame(browser, url) {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 1280, height: 960 } })
+  try {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', msg => {
@@ -63,8 +74,17 @@ try {
       }
     })
 
+    if (extracted) {
+      await page.route('**/*', route => {
+        const target = route.request().url()
+        if (target.startsWith(url)) return route.continue()
+        errors.push(`Request outside the archive: ${target}`)
+        return route.abort()
+      })
+    }
+
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-    await page.addInitScript(observeAudio)
+    if (!extracted) await page.addInitScript(observeAudio)
     await page.setContent(`<iframe allowfullscreen width="960" height="540" src="${url}"></iframe>`)
     const iframe = page.frameLocator('iframe')
     const canvas = iframe.locator('canvas[data-tick]')
@@ -81,16 +101,28 @@ try {
       assert.deepEqual([clip.width, clip.height], [960, 540])
       return page.screenshot({ clip, path: `docs/captures/${issue}/${name}.png` })
     }
-    await checkTitle(page, canvas)
-    await checkAudio(page, canvas, capture)
-    await capture('diner')
-    await checkImpact(page, canvas, capture)
+    if (extracted) {
+      const assets = await iframe.locator('[src], [href]').evaluateAll(nodes =>
+        nodes.map(node => node.getAttribute('src') ?? node.getAttribute('href')))
+      checkArchiveAssets(archiveFiles(extracted), assets)
+      assert.match(await canvas.getAttribute('aria-label'), /A Snowball in Hell.*Start/s)
+      await canvas.press('Space')
+      await page.clock.runFor(2000)
+      assert.equal(await canvas.getAttribute('aria-label'), null)
+      assert.equal(await canvas.getAttribute('data-order'), '1')
+      assert.equal(await canvas.getAttribute('data-tick'), '0')
+    } else {
+      await checkTitle(page, canvas)
+      await checkAudio(page, canvas, capture)
+      await capture('diner')
+      await checkImpact(page, canvas, capture)
+    }
     const flight = () => canvas.evaluate(({ dataset }) => ({
       tick: Number(dataset.tick), y: Number(dataset.y), grams: Number(dataset.grams),
     }))
     await canvas.click()
     await page.clock.runFor(200)
-    await capture('diner', '2.6')
+    if (!extracted) await capture('diner', '2.6')
     const coast = await flight()
     const { tick } = coast
     assert.ok(tick >= 11 && tick <= 13, `Unexpected tick after launch: ${tick}`)
@@ -113,6 +145,11 @@ try {
     assert.ok(flame.y < 405)
     assert.ok(Math.abs(fall.grams - flame.grams - (flame.tick - fall.tick) * 0.65 / 60 - 8) < 1e-9)
     console.log(`${url} loaded in iframe, 960×540, idle tick 0, launch tick ${tick}, Diner flame hit`)
+
+    if (extracted) {
+      assert.deepEqual(errors, [])
+      return
+    }
 
     const result = () => canvas.getAttribute('aria-label')
     const checkReady = async order => {
@@ -351,8 +388,6 @@ try {
     await checkItch(page, url, captureItch)
     assert.deepEqual(errors, [])
   } finally {
-    await browser.close()
+    await page.close()
   }
-} finally {
-  await server.close()
 }

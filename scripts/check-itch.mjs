@@ -1,7 +1,28 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { join, relative } from 'node:path'
 import { build } from 'vite'
+
+export function archiveFiles(root) {
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter(entry => !entry.isDirectory())
+    .map(entry => {
+      assert.ok(entry.isFile(), `Expected a regular file: ${entry.name}`)
+      return relative(root, join(entry.parentPath, entry.name))
+    }).sort()
+}
+
+// All art and sound are generated. The Vite entry points are the entire upload.
+export function checkArchiveAssets(names, urls) {
+  const expected = new Set(['index.html'])
+  for (const url of urls) {
+    assert.match(url, /^\.\/assets\/[\w.-]+\.(js|css)$/, 'Expected a relative Vite URL')
+    expected.add(url.slice(2))
+  }
+  assert.deepEqual(new Set(names), expected, 'Missing or unexpected archive files')
+}
 
 async function makeCover(page) {
   const [bundle] = await build({

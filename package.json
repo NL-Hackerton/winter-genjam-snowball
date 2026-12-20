@@ -6,7 +6,8 @@
     "dev": "vite",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build && node scripts/check-size.mjs",
-    "test:browser": "npm run build && node scripts/check-browser.mjs"
+    "test:browser": "npm run build && node scripts/check-browser.mjs",
+    "package:itch": "npm run build && node scripts/package-itch.mjs"
   },
   "dependencies": {
     "@zzfx-studio/zzfxm": "0.1.5",
