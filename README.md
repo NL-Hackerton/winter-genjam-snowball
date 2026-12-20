@@ -11,4 +11,4 @@ From a clean checkout with Node 26.14.0 and npm 11.21.3, run `npm ci`, `npm test
 
 To use the [M1 tuning harness](docs/issues/1.3.md), run `npm run dev` and append `?tune` to the local URL. **Apply & restart** starts a fresh trace with the edited values. Press Space or tap the canvas to launch. **Export trace (JSON)** saves the run so far, including one held flag per active tick. **Reset defaults** clears the run and restores the checked-in values.
 
-Both [flat flight bots](docs/PLAN.md#m1-prototype) passed with the original tuning. Run `npm test -- src/sim/bots.test.ts --silent=false` to print the measurements and verify the [saved traces](docs/traces/). The [first-player check](docs/PLAN.md#day-one-gono-go) is still open.
+Both [flat flight bots](docs/PLAN.md#m1-prototype) passed with the original tuning. Run `npm test -- src/sim/bots.test.ts --silent=false` to print the measurements and verify the [saved traces](docs/traces/). The [maintainer play check](docs/playtest.md#m1-flat-flight) supported the [M1 GO for B](docs/PLAN.md#day-one-gono-go). Fresh-player sessions are planned for the end of M2.

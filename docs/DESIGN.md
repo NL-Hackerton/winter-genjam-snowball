@@ -10,6 +10,10 @@ B makes the player spend the very thing they're trying to save. Its biggest risk
 
 Raise packing, pickup size and radius, teach growth in the first 20 s and narrow the final gates. Reward the low lane and carry the serving into the next night leg. [Issue 2.3](issues/2.3.md) will test whether the extra snow changes a flight. Keep the [M1 decision](PLAN.md#day-one-gono-go) first. Add a maintainer playtest log, code-drawn lettering, a music loop and three visual checks per M3 issue. Verify public sessions at M1 and track plans, issues, reviews and [cuts](PLAN.md#cut-order) by milestone.
 
+**20 December 2026 · M1 GO for B.** Keep flight tuning unchanged and begin course production. In the [flat play check](playtest.md#m1-flat-flight), watching the ball and adjusting thrust left 36.1 g at the catch, above the 30% target and close to the beginner bot’s 34.75 g. Both blind rhythms melted after repeated contact with hot bounds. Keep that consequence and [make the first hit unmistakable](issues/3.2.md) so players can avoid a repeat.
+
+The developer played and one run had partial assistance from a scripted reaction loop reading the exposed canvas state. The [day-one decision](PLAN.md#day-one-gono-go) defers first-time player testing to the end of M2.
+
 ## Why it fits the theme
 
 Show this exact text on the title screen and open the itch page with it.

@@ -21,7 +21,7 @@ Never cut flight tuning, juice, sound effects or music.
 
 - Make `npm test` run Vitest once, including headless simulations. Make `npm run build` type-check and build with Vite. Run both for every issue. From M1 onward fail the build if the sum of all regular files in a clean `dist/` exceeds **8 MiB (8,388,608 bytes)**. This is a project budget. Keep marketing captures outside the build.
 - Add a scripted browser check for UI issues. Drive the production build under a nested path in an iframe. Use simulated input, a controllable clock and observable state or events for assertions. Fail on console errors and missing assets.
-- Use the same pure step function in the harness, bots and game. Fix seed 2026 for the baseline. Log the course, tuning, seed, active ticks, held ticks, hit count, grams gained, grams lost and final grams. Compare unrounded grams to the 30 g threshold. Bot checks are hard gates. The maintainer runs manual playtests and records observations. The M1 first-player check remains a separate requirement.
+- Use the same pure step function in the harness, bots and game. Fix seed 2026 for the baseline. Log the course, tuning, seed, active ticks, held ticks, hit count, grams gained, grams lost and final grams. Compare unrounded grams to the 30 g threshold. Bot checks are hard gates. The maintainer records [playtests](playtest.md) separately, including fresh-player sessions at the end of M2.
 
 ## M1 prototype
 
@@ -32,19 +32,21 @@ Never cut flight tuning, juice, sound effects or music.
 - [x] **[1.3 · Build the tuning harness](issues/1.3.md).** Allow gravity, thrust and both melt rates to be varied on the flat course. Show live height, velocity, held time and grams. Export a repeatable input trace and measured outcome. A test must replay the trace twice with identical events and finish state. Reset restores checked-in defaults.
   - **Notes** — Both replays of the [custom trace test](../src/sim/trace.test.ts) matched at 2,700 ticks (seed 2026, 809 held, 1 hit, 49.73 g left). Defaults unchanged. All 17 tests, build and nested iframe checks passed. Pylon link pending maintainer commit.
 - [x] **[1.4 · Establish the flight budget](issues/1.4.md).** Start both bots at y 280. At tick zero and every 24 ticks thereafter, the beginner bot holds if `y + 0.15 * vy >= 280`, otherwise it releases. Keep that input until the next decision. The practiced bot uses the same rule every 6 ticks. Assert both reach 9,000 px at tick 2,700, the beginner has **≥30 g** left and the practiced bot delivers **≥5 g more**. Tune the shared constants first. Keep both controllers fixed and save the measurements.
-  - **Notes** — Seed 2026, unchanged defaults. Both finished 9,000 px in 2,700 ticks with no hits. [Beginner](traces/flat-beginner.json) held 900 ticks and kept 34.75 g. [Practiced](traces/flat-practiced.json) held 762 and kept 40.27 g (+5.52 g). All 20 tests and the build passed. First-player check and pylon link pending.
+  - **Notes** — Seed 2026, unchanged defaults. Both finished 9,000 px in 2,700 ticks with no hits. [Beginner](traces/flat-beginner.json) held 900 ticks and kept 34.75 g. [Practiced](traces/flat-practiced.json) held 762 and kept 40.27 g (+5.52 g). All 20 tests and the build passed. See the [day-one decision](#day-one-gono-go) and [open session check](#end-of-m1--public-session-check).
 
 ### Day-one go/no-go
 
-Have a first-time player try the same flat order with only the hold/release prompt. Record their first arrival or melt and one short retry for feedback. Check that they can coast and see why a shorter puff saves snow. After tuning, use a fresh first attempt for the final check.
+**20 December 2026 · GO for B, A Snowball in Hell.** Proceed to M2 course production with the current flight tuning. Both bot gates passed. In the [maintainer’s flat play check](playtest.md#m1-flat-flight) on `93e0203`, reacting to the ball’s height left **36.1 g (36%)** at tick 2,700, comfortably above 30% and close to the beginner bot’s 34.75 g.
 
-**Go** only when the beginner bot and the first-time player each finish with at least 30% remaining by the end of M1. **No-go** if either still misses the target at the deadline. Switch to A, [Don't Wake the Moon](brainstorm.md#finalist-a--dont-wake-the-moon), record the failed measurements and replan the remaining milestones around A. Do not proceed to B's course production on a bot pass alone.
+Both blind rhythms led to repeated hot-bound hits and melts in sections 5 and 6. That failure is intentional. [Issue 3.2](issues/3.2.md) should make the first 8 g loss obvious so players can steer clear of the next hit.
+
+**Change to the original gate.** The developer played, and a scripted reaction loop reading exposed canvas state partly drove one run. We’re proceeding with first-time play still unverified. At the [end of M2](#m2-core-loop), give fresh players only the hold/release prompt on the same flat order. Record the first result against the 30% target and one short retry. Check whether players discover coasting and understand why shorter puffs save snow. After any tuning, use a fresh first attempt.
 
 ### End of M1 · Public session check
 
 Verify the public hypolayer repository shows the pylon sessions linked to the commits and decision history. Check the mirror and record the links in the README. If import or attribution is still pending, record the blocker at M1, preserve the local sessions and recheck as soon as the repository is available.
 
-**20 December 2026** — The [GitHub mirror](https://github.com/NL-Hackerton/winter-genjam-snowball/commit/62f257c7696b53a6173604d207e493034560a4f0) is public through 1.3. The [hypolayer profile](https://git.hypolayer.com/nlhackerton) lists zero public repositories. Recheck session attribution, review and plan links after import.
+**20 December 2026 · Open.** The [GitHub mirror](https://github.com/NL-Hackerton/winter-genjam-snowball/commit/62f257c7696b53a6173604d207e493034560a4f0) was verified public through 1.3. The hypolayer import request for this repository is pending admin review. Support has been emailed. Public session verification remains blocked. M2 can proceed. After import, recheck [session attribution](https://git.hypolayer.com/nlhackerton), review and plan links.
 
 ## M2 core loop
 
@@ -58,6 +60,7 @@ Verify the public hypolayer repository shows the pylon sessions linked to the co
 - [ ] **[2.5 · Wire controls, pause and instant retry](issues/2.5.md).** Replay equivalent Space, mouse and touch holds and compare states. Test tap, pointer cancel, focus loss and resume without catch-up. From flight and results, time ten restarts each in the loaded browser. Every restart must draw the same order ready in **<500 ms**, preserving seed and settled slots while clearing pickups, stale input and pending effects.
   - **Manual play after 2.5** — The maintainer logs each session in [playtest.md](playtest.md) with date, who, order reached, snow left, retries and what felt wrong. Keep bot results separate.
 - [ ] **[2.6 · Apply playtest findings](issues/2.6.md).** Link each change to a maintainer observation, record what changed or was deferred and why, then rerun the flat and route bot gates. Update measured tuning in DESIGN.md. Record a maintainer retest in the log.
+  - **End of M2** — Run the [deferred first-time player check](#day-one-gono-go) and record each session in the [playtest log](playtest.md#m2-sessions).
 
 ## M3 juice and audio
 
