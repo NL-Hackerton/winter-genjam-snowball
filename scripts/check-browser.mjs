@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { frames, untilResult } from './frames.mjs'
+import { checkAnnouncement, frames, untilResult } from './frames.mjs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
@@ -109,6 +109,7 @@ async function checkGame(browser, url) {
     await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
     assert.deepEqual(await canvas.evaluate(c => [c.width, c.height]), [960, 540])
     assert.equal(await canvas.getAttribute('data-tick'), '0')
+    await checkAnnouncement(canvas, /No ghost yet.*Start/s)
     assert.equal(await iframe.locator('#tuning').isVisible(), false)
     await page.clock.runFor(2000)
     assert.equal(await canvas.getAttribute('data-tick'), '0')
@@ -125,7 +126,7 @@ async function checkGame(browser, url) {
       assert.match(await canvas.getAttribute('aria-label'), /A Snowball in Hell.*Start/s)
       await canvas.press('Space')
       await page.clock.runFor(2000)
-      assert.equal(await canvas.getAttribute('aria-label'), null)
+      await checkAnnouncement(canvas, /^Ready.*The Diner/s)
       assert.equal(await canvas.getAttribute('data-order'), '1')
       assert.equal(await canvas.getAttribute('data-tick'), '0')
     } else {
@@ -140,6 +141,7 @@ async function checkGame(browser, url) {
     await canvas.click()
     await page.clock.runFor(200)
     if (!extracted) await capture('diner', '2.6')
+    await checkAnnouncement(canvas, /^In flight.*The Diner/s)
     const coast = await flight()
     const { tick } = coast
     assert.ok(tick >= 11 && tick <= 13, `Unexpected tick after launch: ${tick}`)
@@ -173,7 +175,7 @@ async function checkGame(browser, url) {
       await page.clock.runFor(50)
       assert.equal(await canvas.getAttribute('data-order'), String(order))
       assert.deepEqual(await flight(), { tick: 0, y: 280, grams: 100 })
-      assert.equal(await result(), null)
+      await checkAnnouncement(canvas, /^Ready.*Hold to lift/s)
     }
     // Skip frames between changes of input, keeping each span at a whole
     // number of milliseconds so the game samples the same ticks.
@@ -255,6 +257,7 @@ async function checkGame(browser, url) {
       changeAt: 2565, held: true, captureTick: 807, effects: true, recordGif: captureItch,
     })
     assert.equal(await canvas.getAttribute('data-hits'), '2')
+    await checkAnnouncement(canvas, /Served · 42 g.*Next banks 42 g/s)
     const withEffects = await serving()
     await page.keyboard.press('Space')
     assert.deepEqual(await serving(), withEffects)
@@ -319,8 +322,9 @@ async function checkGame(browser, url) {
     assert.deepEqual((await result()).replace(/ +/g, ' ').split('\n'), [
       'Shift receipt · WIN', 'ORDER SERVED BEST',
       'The Diner 63 g 63 g', 'The Foundry 0 g 0 g', 'The Banquet 56 g 56 g',
-      '', 'TOTAL 119 g 2 of 3 served', 'Play Again [Space]', 'Night Shift [N]', 'Title [T]',
+      '', 'TOTAL 119 g 2 of 3 served', 'Play Again [Space]', 'Night Shift [N]', 'Title [T]', 'Sound on [M]', 'Ghost on [G]',
     ])
+    await checkAnnouncement(canvas, /Shift receipt.*TOTAL 119 g/s)
     const receipt = await capture('win')
     if (captureItch) await writeFile('itch/receipt.png', receipt)
     await page.keyboard.press('Space')
@@ -363,8 +367,8 @@ async function checkGame(browser, url) {
     console.log('63 g survived a 42 g retry and melt, 63 + 0 + 56 = 119 g WIN. Space retried, Enter advanced to 0 g LOSS')
     console.log('Ready cards and first split guide saved to docs/captures/pt-25/')
     await checkNight(page, canvas, reload, capture)
-    await checkFrames(page, canvas, url)
     await checkGhost(page, canvas, reload, flyTrace, serving)
+    await checkFrames(page, canvas, url)
 
     await page.setContent(`<iframe allowfullscreen width="960" height="540" src="${url}?tune"></iframe>`)
     await canvas.waitFor({ timeout: 10000 })

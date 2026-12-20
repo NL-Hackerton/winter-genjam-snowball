@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { untilResult } from './frames.mjs'
+import { checkAnnouncement, untilResult } from './frames.mjs'
 
 export async function checkNight(page, canvas, reload, capture) {
   const { keyboard, clock } = page
@@ -7,7 +7,7 @@ export async function checkNight(page, canvas, reload, capture) {
   const tap = (x, y) => canvas.tap({ position: { x, y } })
   const ready = async (mode, seed, order, grams) => {
     await clock.fastForward(50)
-    assert.equal(await menu(), null)
+    await checkAnnouncement(canvas, /^Ready.*Seed.*last serving/s)
     assert.deepEqual(await canvas.evaluate(c => {
       const { mode, seed, order, state } = c.dataset
       const { tick, grams, phase } = JSON.parse(state)
@@ -26,6 +26,12 @@ export async function checkNight(page, canvas, reload, capture) {
   })
   await tap(390, 469)
   await ready('ranked', 2026, 1, 100)
+
+  await keyboard.press('Escape')
+  await checkAnnouncement(canvas, /Paused.*Resume.*Title/s)
+  await keyboard.down('Space')
+  await ready('ranked', 2026, 1, 100)
+  await keyboard.up('Space')
 
   // Seed 2026 has a split in section seven. Fly above it with six-tick decisions.
   let held = false
@@ -53,7 +59,7 @@ export async function checkNight(page, canvas, reload, capture) {
   const receipt = await menu()
   assert.equal(receipt, [
     'Night Shift', 'Seed 2026', `Streak 1 · ${grams} g`, `Best 1 · ${grams} g`,
-    'New Shift [Space]', 'Practice Last [R]', 'Title [T]',
+    'New Shift [Space]', 'Practice Last [R]', 'Title [T]', 'Sound on [M]', 'No ghost yet',
   ].join('\n'))
 
   await tap(390, 437)
@@ -77,6 +83,10 @@ export async function checkNight(page, canvas, reload, capture) {
   await clock.runFor(250)
   assert.match(await menu(), /Start.*Night Shift/s)
   await capture('title-night', '4.3')
+  await canvas.press('n')
+  await checkAnnouncement(canvas, /Ready.*Night Shift/s)
+  await keyboard.press('t')
+  await checkAnnouncement(canvas, /Start.*Night Shift/s)
   await tap(480, 368)
   await melt()
   assert.ok((await menu()).includes(`Streak 0 · 0 g\nBest 1 · ${grams} g`))

@@ -44,13 +44,13 @@ export async function checkImpact(page, canvas, capture) {
     clip: { x: clip.x + x, y: clip.y + y, width, height },
   })
   const hud = () => crop(0, 0, 960, 45)
-  const percent = () => crop(146, 401, 68, 26)
+  const grams = () => crop(146, 401, 68, 26)
   const world = () => crop(320, 100, 450, 260)
-  const before = [await hud(), await percent(), await world()]
+  const before = [await hud(), await grams(), await world()]
   await clock.fastForward(60)
   assert.deepEqual(await state(), hit)
   assert.ok(before[0].equals(await hud()), 'HUD moved during shake')
-  assert.ok(before[1].equals(await percent()), 'Percentage moved during shake')
+  assert.ok(before[1].equals(await grams()), 'Grams moved during shake')
   assert.ok(!before[2].equals(await world()), 'World did not shake')
   await frames(clock, 120)
   assert.equal((await state()).tick, 64)

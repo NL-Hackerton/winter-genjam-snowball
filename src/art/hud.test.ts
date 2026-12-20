@@ -6,6 +6,7 @@ import { CEILING_Y, FLOOR_Y, TICK_HZ } from '../sim/constants'
 import { startNight } from '../sim/night'
 import { radius, readyOrder, step } from '../sim/order'
 import { campaign, diner } from '../sim/routes'
+import { FlightEffects } from './effects'
 import { ballX, ghostPath } from './fountain'
 import { hud, pause, ready, retry, snowball } from './hud'
 import { box, copyLine, cream, dot, label, labelWidth, mint, palette, type Pen } from './ink'
@@ -19,7 +20,7 @@ vi.mock('./ink', async importOriginal => ({
 const ring = vi.fn()
 const strokes: string[] = []
 const pen = {
-  save() {}, restore() {}, rotate() {}, translate() {}, resetTransform() {}, scale() {}, clip() {}, beginPath() {}, setLineDash() {},
+  save() {}, restore() {}, rect() {}, rotate() {}, translate() {}, resetTransform() {}, scale() {}, clip() {}, beginPath() {}, setLineDash() {},
   arc: ring, stroke() { strokes.push(pen.strokeStyle as string) },
 } as unknown as Pen
 
@@ -42,15 +43,29 @@ test('ghost dots straddle the ball at distance 30, halfway between two samples',
   ])
 })
 
+test('ghost dots keep a plum outline and stay visible out to both ends of the path', () => {
+  const opacity: number[] = []
+  const brush = {
+    ...pen,
+    get globalAlpha() { return opacity.at(-1) ?? 1 },
+    set globalAlpha(value: number) { opacity.push(value) },
+  }
+  ghostPath(brush, Array(26).fill(280), 160)
+  expect(Math.min(...opacity)).toBeGreaterThanOrEqual(0.4)
+  expect(Math.max(...opacity)).toBe(1)
+  expect(dot).toHaveBeenCalledWith(brush, ballX, 280, 4.5, palette.plum)
+  expect(dot).toHaveBeenCalledWith(brush, ballX, 280, 3, mint)
+})
+
 test.each([0.01, 1, 25, 100, 150])('draws the collision circle, reference and label at %s g', grams => {
   snowball(pen, { ...readyOrder(), grams })
   expect(dot).toHaveBeenCalledWith(pen, 0, 0, radius(grams), cream)
   expect(ring).toHaveBeenCalledWith(0, 0, 32, 0, 2 * Math.PI)
-  expect(label).toHaveBeenCalledWith(pen, `${Math.max(1, grams)}%`, 180, expect.any(Number),
+  expect(label).toHaveBeenCalledWith(pen, `${Math.max(1, grams)} g`, 180, expect.any(Number),
     15, grams > 100 ? mint : cream)
 })
 
-test('Diner draft two draws cream outside the mint ring and reads above 100% by 20 s', () => {
+test('Diner draft two draws cream outside the mint ring and shows the rounded grams at the crossing', () => {
   let state = readyOrder()
   for (const held of recovery.inputs.slice(0, 20 * TICK_HZ)) {
     state = step(state, held, undefined, diner)
@@ -62,7 +77,21 @@ test('Diner draft two draws cream outside the mint ring and reads above 100% by 
   const snow = vi.mocked(dot).mock.calls.find(call => call[4] === cream)!
   expect(snow[3]).toBeGreaterThan(ring.mock.calls[0][2])
   expect(strokes.at(-1)).toBe(mint)
-  expect(vi.mocked(label).mock.calls[0][1]).toBe('101%')
+  expect(vi.mocked(label).mock.calls[0][1]).toBe('100 g')
+})
+
+test('a pickup shows the gain beside an expanding mint ring', () => {
+  const effects = new FlightEffects()
+  const before = { ...readyOrder(60), phase: 'running' as const, tick: 1629, y: 420 }
+  const packed = step(before, false, undefined, diner)
+  effects.emit(false, packed, 0, before)
+  effects.draw(pen, packed)
+  expect(label).toHaveBeenCalledWith(pen, '+25 g', expect.any(Number), expect.any(Number), 15, mint)
+  expect(strokes.at(-1)).toBe(mint)
+  const initial = ring.mock.lastCall![2]
+  effects.advance(300)
+  effects.draw(pen, packed)
+  expect(ring.mock.lastCall![2]).toBeGreaterThan(initial)
 })
 
 test('all flight labels, controls and progress segments fit the 960 × 540 HUD', () => {
@@ -93,16 +122,15 @@ test('all flight labels, controls and progress segments fit the 960 × 540 HUD',
   }
 })
 
-test('the percentage stays above the ring and clear of controls even at the bounds', () => {
+test('grams stay inside the playfield and clear of the ring at both bounds', () => {
   for (const grams of [0.01, 1, 25, 100, 150]) {
-    for (const y of [CEILING_Y + radius(grams), FLOOR_Y - radius(grams)]) {
+    for (const y of [CEILING_Y + radius(grams), 130, 150, FLOOR_Y - radius(grams)]) {
       snowball(pen, { ...readyOrder(), grams, y })
       const [, x, top, w, h] = vi.mocked(box).mock.lastCall!
-      expect(x).toBeGreaterThan(retry.x + retry.width / 2)
-      expect(x + w).toBeLessThan(pause.x - pause.width / 2)
-      expect(top).toBeGreaterThanOrEqual(0)
-      expect(top + h).toBeLessThan(y - Math.max(radius(grams), 32))
-      expect(top + h).toBeLessThan(540)
+      expect(x + w / 2).toBe(ballX)
+      expect(top).toBeGreaterThanOrEqual(CEILING_Y + 4)
+      expect(top + h).toBeLessThan(FLOOR_Y)
+      expect(Math.abs(top + h / 2 - y)).toBeGreaterThan(Math.max(radius(grams), 32) + h / 2 + 4)
       expect(labelWidth(vi.mocked(label).mock.lastCall![1], 15)).toBeLessThan(w)
     }
   }
@@ -190,4 +218,12 @@ test.each([false, true])('draws the exact theme and keeps every title action in 
     expect(menu.actionAt({ x: left + 1, y: top + 1 })).toBe(action)
     expect(menu.actionAt({ x: left + width - 1, y: top + height - 1 })).toBe(action)
   }
+})
+
+test('a fresh embedded title shows a ghost status and omits unavailable controls', () => {
+  const menu = showTitle(pen, 0, false, false, undefined, 'unavailable')
+  expect(menu.description).toContain('No ghost yet')
+  expect(menu.description).not.toMatch(/Window only|Fullscreen|Ghost (on|off)/)
+  expect(menu.actionAt({ x: 597, y: 30 })).toBeUndefined()
+  expect(menu.actionAt({ x: 714, y: 30 })).toBeUndefined()
 })

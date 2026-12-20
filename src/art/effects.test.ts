@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import low from '../../docs/traces/banquet-low.json'
 import { portion } from '../sim/campaign'
-import { HIT_STOP_MS } from '../sim/constants'
-import { advanceFrame, readyOrder, step, type Frame } from '../sim/order'
+import { GROWTH_MS, HIT_STOP_MS } from '../sim/constants'
+import { advanceFrame, readyOrder, step, type Frame, type OrderState } from '../sim/order'
 import { banquet, diner } from '../sim/routes'
 import { FlightEffects } from './effects'
 import { ballX } from './fountain'
@@ -112,4 +112,35 @@ test('effects on and off replay the same Banquet course, inputs and serving', ()
     return { route, score: portion(frame.order) }
   }
   expect(replay(true)).toEqual(replay(false))
+})
+
+test('a draft pulses once at the crossing and expires while still packing', () => {
+  const effects = new FlightEffects()
+  let state: OrderState = { ...readyOrder(99.8), phase: 'running', tick: 390, distance: 1300, y: 430 }
+  const coast = () => {
+    const next = step(state, false, undefined, diner)
+    effects.emit(false, next, 0, state)
+    return next
+  }
+  state = coast()
+  expect(effects.growth).toBeUndefined()
+  state = coast()
+  expect(state.grams).toBeGreaterThan(100)
+  expect(effects.growth).toEqual({ born: 0, text: '+0.3 g' })
+  effects.advance(GROWTH_MS - 1)
+  coast()
+  expect(effects.growth?.born).toBe(0)
+  effects.advance(1)
+  expect(effects.growth).toBeUndefined()
+})
+
+test.each([[60, '+25 g'], [90, '+25 g'], [149.7, '+0.3 g']])('each drift pulses with the amount packed at %s g', (grams, text) => {
+  const effects = new FlightEffects()
+  const before = { ...readyOrder(Number(grams)), phase: 'running' as const, tick: 1629, y: 420 }
+  const packed = step(before, false, undefined, diner)
+  effects.emit(false, packed, 10, before)
+  expect(effects.growth).toEqual({ born: -10, text })
+  effects.advance(100)
+  effects.emit(false, step(packed, false, undefined, diner), 0, packed)
+  expect(effects.growth?.born).toBe(-10)
 })

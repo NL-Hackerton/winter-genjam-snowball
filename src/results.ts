@@ -1,5 +1,5 @@
 import { delivery } from './art/customer'
-import { button, contains, type Button } from './art/hud'
+import { button, contains, ghostText, soundText, type Button } from './art/hud'
 import { box, cream, fire, headline, label, labelWidth, mint, path, peach, plum, star, type Pen } from './art/ink'
 import { setting, titleArt, titleLines } from './art/title'
 import type { Point } from './controls'
@@ -85,6 +85,7 @@ export function showMenu(c: Pen, shift: Shift, screen: 'pause' | 'result', best?
     const grams = portion(night.frame.order)!
     delivery(c, night.route.number, night.frame.order.y, grams, progress)
     if (grams) {
+      lines.push(`Practice · ${grams} g`)
       label(c, 'Practice', 116, 264, 15, mint)
       label(c, `${Math.floor(grams * progress)} g`, 116, 305, 21, cream, true)
     }
@@ -160,7 +161,7 @@ export function showMenu(c: Pen, shift: Shift, screen: 'pause' | 'result', best?
 
 type MenuButton = Button & { action: MenuAction | 'mute' | 'ghost' | 'fullscreen' }
 
-export function showTitle(c: Pen, time: number, unlocked: boolean, muted: boolean, ghost: boolean,
+export function showTitle(c: Pen, time: number, unlocked: boolean, muted: boolean, ghost: boolean | undefined,
   fullscreen: 'on' | 'off' | 'unavailable') {
   titleArt(c, time)
   const actions: MenuButton[] = [
@@ -168,16 +169,28 @@ export function showTitle(c: Pen, time: number, unlocked: boolean, muted: boolea
   ]
   if (unlocked) actions.push({ action: 'night', text: 'Night Shift [N]', x: 480, y: 368, width: 318, height: 54 })
   for (const b of actions) button(c, b, b.action === 'again' ? mint : peach, b.action === 'again' ? 20 : 17)
-  const toggles: MenuButton[] = [
-    { action: 'mute', text: muted ? 'Muted [M]' : 'Sound on [M]', x: 228, y: 30, width: 214, height: 44 },
-    { action: 'ghost', text: ghost ? 'Ghost on [G]' : 'Ghost off [G]', x: 462, y: 30, width: 214, height: 44 },
-    { action: 'fullscreen', text: fullscreen === 'on' ? 'Exit full [F]' : fullscreen === 'off'
-      ? 'Fullscreen [F]' : 'Window only', x: 714, y: 30, width: 250, height: 44 },
-  ]
-  setting(c, toggles[0], muted ? 'muted' : 'sound', muted ? peach : mint)
-  setting(c, toggles[1], 'ghost', ghost ? mint : peach)
-  setting(c, toggles[2], 'fullscreen', fullscreen === 'on' ? mint : peach)
-  return menu('title', [...actions, ...toggles], titleLines)
+  const offset = fullscreen === 'unavailable' ? 135 : 0
+  const sound: MenuButton = { action: 'mute', text: soundText(muted),
+    x: 228 + offset, y: 30, width: 214, height: 44 }
+  setting(c, sound, muted ? 'muted' : 'sound', muted ? peach : mint)
+  actions.push(sound)
+  const lines = [...titleLines]
+  const ghostX = 462 + offset
+  if (ghost === undefined) {
+    label(c, ghostText(ghost), ghostX, 30, 13, cream)
+    lines.push(ghostText(ghost))
+  } else {
+    const toggle: MenuButton = { action: 'ghost', text: ghostText(ghost), x: ghostX, y: 30, width: 214, height: 44 }
+    setting(c, toggle, 'ghost', ghost ? mint : peach)
+    actions.push(toggle)
+  }
+  if (fullscreen !== 'unavailable') {
+    const toggle: MenuButton = { action: 'fullscreen', text: fullscreen === 'on' ? 'Exit full [F]' : 'Fullscreen [F]',
+      x: 714, y: 30, width: 250, height: 44 }
+    setting(c, toggle, 'fullscreen', fullscreen === 'on' ? mint : peach)
+    actions.push(toggle)
+  }
+  return menu('title', actions, lines)
 }
 
 function menu(screen: Screen, actions: MenuButton[], lines: string[]) {
@@ -185,7 +198,7 @@ function menu(screen: Screen, actions: MenuButton[], lines: string[]) {
     screen,
     actions,
     primary: actions[0].action,
-    offers: (action: MenuAction) => actions.some(b => b.action === action),
+    offers: (action: MenuButton['action']) => actions.some(b => b.action === action),
     description: [...lines, ...actions.map(b => b.text)].join('\n'),
     actionAt(point: Point) {
       return actions.find(b => contains(b, point))?.action
