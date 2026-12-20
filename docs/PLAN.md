@@ -31,7 +31,8 @@ Never cut flight tuning, juice, sound effects or music.
   - **Notes** — The flat replay (seed 2026) produced identical state at 30, 60 and 120 FPS after 360 ticks, with 220 held ticks, 4 hits and 55.3 g left. After the radius change in the second review, the replay still gave 4 hits and 55.3 g.
 - [x] **[1.3 · Build the tuning harness](issues/1.3.md).** Allow gravity, thrust and both melt rates to be varied on the flat course. Show live height, velocity, held time and grams. Export a repeatable input trace and measured outcome. A test must replay the trace twice with identical events and finish state. Reset restores checked-in defaults.
   - **Notes** — Both replays of the [custom trace test](../src/sim/trace.test.ts) matched at 2,700 ticks (seed 2026, 809 held, 1 hit, 49.73 g left). Defaults unchanged. All 17 tests, build and nested iframe checks passed. Pylon link pending maintainer commit.
-- [ ] **[1.4 · Establish the flight budget](issues/1.4.md).** Start both bots at y 280. At tick zero and every 24 ticks thereafter, the beginner bot holds if `y + 0.15 * vy >= 280`, otherwise it releases. Keep that input until the next decision. The practiced bot uses the same rule every 6 ticks. Assert both reach 9,000 px at tick 2,700, the beginner has **≥30 g** left and the practiced bot delivers **≥5 g more**. Tune the shared constants first. Keep both controllers fixed and save the measurements.
+- [x] **[1.4 · Establish the flight budget](issues/1.4.md).** Start both bots at y 280. At tick zero and every 24 ticks thereafter, the beginner bot holds if `y + 0.15 * vy >= 280`, otherwise it releases. Keep that input until the next decision. The practiced bot uses the same rule every 6 ticks. Assert both reach 9,000 px at tick 2,700, the beginner has **≥30 g** left and the practiced bot delivers **≥5 g more**. Tune the shared constants first. Keep both controllers fixed and save the measurements.
+  - **Notes** — Seed 2026, unchanged defaults. Both finished 9,000 px in 2,700 ticks with no hits. [Beginner](traces/flat-beginner.json) held 900 ticks and kept 34.75 g. [Practiced](traces/flat-practiced.json) held 762 and kept 40.27 g (+5.52 g). All 20 tests and the build passed. First-player check and pylon link pending.
 
 ### Day-one go/no-go
 
@@ -42,6 +43,8 @@ Have a first-time player try the same flat order with only the hold/release prom
 ### End of M1 · Public session check
 
 Verify the public hypolayer repository shows the pylon sessions linked to the commits and decision history. Check the mirror and record the links in the README. If import or attribution is still pending, record the blocker at M1, preserve the local sessions and recheck as soon as the repository is available.
+
+**20 December 2026** — The [GitHub mirror](https://github.com/NL-Hackerton/winter-genjam-snowball/commit/62f257c7696b53a6173604d207e493034560a4f0) is public through 1.3. The [hypolayer profile](https://git.hypolayer.com/nlhackerton) lists zero public repositories. Recheck session attribution, review and plan links after import.
 
 ## M2 core loop
 
