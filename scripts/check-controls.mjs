@@ -4,7 +4,7 @@ import { advanceActive } from './check-impact.mjs'
 
 const state = canvas => canvas.evaluate(c => JSON.parse(c.dataset.state))
 
-export async function checkControls(page, canvas) {
+export async function checkControls(page, canvas, capture) {
   const { clock, keyboard, mouse } = page
   const bounds = await canvas.boundingBox()
   const finger = { x: bounds.x + 480, y: bounds.y + 270, id: 1 }
@@ -109,7 +109,7 @@ export async function checkControls(page, canvas) {
   await keyboard.down('Space')
   await frames(clock, 150)
   await mouse.click(1100, 270)
-  assert.match(await canvas.getAttribute('aria-label'), /Paused.*Resume.*Retry.*Title/s)
+  await checkAnnouncement(canvas, /^Paused\nResume.*Retry.*Title/s)
   await clock.fastForward(30000)
   await canvas.focus()
   await clock.fastForward(1000)
@@ -148,7 +148,7 @@ export async function checkControls(page, canvas) {
   assert.ok(powered.vy < resumed.vy)
   assert.ok(Math.abs(resumed.grams - powered.grams - 6 * 3.05 / 60) < 1e-9)
   await canvas.tap({ position: { x: 870, y: 30 } })
-  assert.match(await canvas.getAttribute('aria-label'), /Paused/)
+  await checkAnnouncement(canvas, /^Paused\nResume/)
   await canvas.tap({ position: { x: 384, y: 342 } })
   await clock.fastForward(500)
   assert.deepEqual(await state(canvas), ready)
@@ -177,14 +177,21 @@ export async function checkControls(page, canvas) {
   // A hitch should consume at most six ticks. A longer gap pauses before sampling.
   await keyboard.down('Space')
   await clock.fastForward(100)
-  await clock.fastForward(200)
+  await clock.fastForward(250)
   const capped = await state(canvas)
   assert.equal(capped.tick, 12)
   await clock.fastForward(251)
-  assert.match(await canvas.getAttribute('aria-label'), /Paused/)
+  await checkAnnouncement(canvas, /^Paused: the game lost a moment\nResume/)
+  await capture('auto-pause', 'pt-34')
+  await keyboard.press('m')
+  await checkAnnouncement(canvas, /^Paused: the game lost a moment\nResume.*Muted/s)
+  await keyboard.press('m')
   assert.deepEqual(await state(canvas), capped)
   await keyboard.up('Space')
   await retry()
+  await keyboard.press('Escape')
+  await checkAnnouncement(canvas, /^Paused\nResume/)
+  await keyboard.press('Escape')
 
   await keyboard.press('Space')
   await clock.fastForward(100)

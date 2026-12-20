@@ -26,7 +26,7 @@ export async function checkNight(page, canvas, reload, capture) {
     let seed = 2026
     crypto.getRandomValues = array => array.fill(seed++)
   })
-  await tap(390, 469)
+  await keyboard.press('Space')
   await ready('ranked', 2026, 1, 100)
 
   await keyboard.press('Escape')
@@ -79,11 +79,12 @@ export async function checkNight(page, canvas, reload, capture) {
   await melt()
   assert.ok((await menu()).includes(`Streak 0 · 0 g\nBest 1 · ${grams} g`))
   await tap(622, 437)
-  assert.match(await menu(), /Start.*Night Shift/s)
+  await checkAnnouncement(canvas, /Start.*Night Shift \[N\].*Best streak: 1 customer/s)
 
   await reload()
   await clock.runFor(250)
-  assert.match(await menu(), /Start.*Night Shift/s)
+  await checkAnnouncement(canvas, new RegExp(`Best streak: 1 customer · ${grams} g`))
+  await capture('title-unlocked', 'pt-34')
   await capture('title-night', '4.3')
   await canvas.press('n')
   await checkAnnouncement(canvas, /Ready.*Night Shift/s)

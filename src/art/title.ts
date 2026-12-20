@@ -1,4 +1,5 @@
 import { customer } from './customer'
+import type { NightScore } from '../sim/night'
 import { goal, scoop, type Button } from './hud'
 import { box, copyLine, cream, dot, fire, headline, label, mint, path, peach, plum, star, type Pen } from './ink'
 
@@ -24,6 +25,32 @@ const theme = [
   'Your snowball is your cargo and your fuel.',
 ]
 export const titleLines = ['A Snowball in Hell', theme.join(' '), goal.join(' ')]
+
+export function nightButton(c: Pen, best?: NightScore): Button {
+  const title = best ? 'Night Shift [N]' : 'Night Shift'
+  const detail = best
+    ? `Best streak: ${best.served} customer${best.served === 1 ? '' : 's'} · ${best.total} g`
+    : 'Finish the 3 orders to unlock'
+  const x = 480, y = 368, width = 360, height = 70
+  const left = x - width / 2, top = y - height / 2
+  box(c, left - 3, top - 3, width + 6, height + 9, plum, 12)
+  box(c, left, top, width, height, peach, 9)
+  if (best) {
+    box(c, left + 6, top + 3, width - 12, 2, cream + '88', 1)
+  } else {
+    box(c, left + 2, top + 2, width - 4, height - 4, plum, 7)
+    // A closed padlock replaces the shortcut while the button is disabled.
+    c.save()
+    c.translate(x - 101, y - 13)
+    path(c, 'M-6 -2V-6A6 6 0 0 1 6 -6V-2', '', peach, 3)
+    box(c, -10, -3, 20, 14, peach, 3)
+    dot(c, 0, 3, 2, plum)
+    c.restore()
+  }
+  label(c, title, best ? x : x + 16, y - 13, 17, best ? plum : peach)
+  label(c, detail, x, y + 15, Math.min(12, (width - 22) / detail.length), best ? plum : cream)
+  return { x, y, width, height, text: `${title}${best ? '' : ' locked'}\n${detail}` }
+}
 
 export function plume(c: Pen, time: number) {
   c.save()

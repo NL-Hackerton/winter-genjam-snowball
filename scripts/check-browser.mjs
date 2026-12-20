@@ -131,6 +131,7 @@ async function checkGame(browser, url) {
       assert.equal(await canvas.getAttribute('data-tick'), '0')
     } else {
       await checkTitle(page, canvas)
+      await capture('title-locked', 'pt-34')
       await checkAudio(page, canvas, capture)
       await capture('diner', 'pt-25')
       await checkImpact(page, canvas, capture)
@@ -248,7 +249,7 @@ async function checkGame(browser, url) {
     await capture('melt', '2.6')
     await canvas.click({ position: { x: 354, y: 342 } })
     await checkReady(1)
-    await checkControls(page, canvas)
+    await checkControls(page, canvas, capture)
     const serving = () => canvas.evaluate(c => ({
       order: c.dataset.order, seed: c.dataset.seed, state: JSON.parse(c.dataset.state),
       score: c.getAttribute('aria-label').split('\n')[0],
@@ -323,13 +324,15 @@ async function checkGame(browser, url) {
     assert.deepEqual((await result()).replace(/ +/g, ' ').split('\n'), [
       'Shift receipt · WIN', 'ORDER SERVED BEST',
       'The Diner 63 g 63 g', 'The Foundry 0 g 0 g', 'The Banquet 56 g 56 g',
-      '', 'TOTAL 119 g 2 of 3 served', 'Play Again [Space]', 'Night Shift [N]', 'Title [T]', 'Sound on [M]', 'Ghost on [G]',
+      '', 'TOTAL 119 g 2 of 3 served', 'Night Shift [Space]', 'Play Again [R]', 'Title [T]', 'Sound on [M]', 'Ghost on [G]',
     ])
     await checkAnnouncement(canvas, /Shift receipt.*TOTAL 119 g/s)
     const receipt = await capture('win')
+    await capture('receipt', 'pt-34')
     if (captureItch) await writeFile('itch/receipt.png', receipt)
-    await page.keyboard.press('Space')
+    await page.keyboard.press('r')
     await checkReady(1)
+    assert.equal(await canvas.getAttribute('data-mode'), 'campaign')
     const openTitle = async () => {
       await canvas.click()
       await page.clock.fastForward(100)
@@ -337,12 +340,14 @@ async function checkGame(browser, url) {
       await page.keyboard.press('t')
     }
     await openTitle()
-    assert.match(await result(), /Start.*Night Shift/s)
+    await checkAnnouncement(canvas, /Start.*Night Shift \[N\]\nBest streak: 0 customers · 0 g/s)
     // Start with a locked profile so the earlier win cannot mask a missing loss unlock.
     await canvas.evaluate(() => localStorage.clear())
     await reload()
     await canvas.focus()
-    assert.doesNotMatch(await result(), /Night Shift/)
+    await page.keyboard.press('n')
+    await canvas.tap({ position: { x: 480, y: 368 } })
+    await checkAnnouncement(canvas, /Night Shift locked\nFinish the 3 orders to unlock/)
     await page.keyboard.press('Space')
     for (let order = 1; order <= 3; order++) {
       await canvas.click()
