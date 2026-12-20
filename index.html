@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>A Snowball in Hell</title>
+    <link rel="stylesheet" href="./src/tuning.css">
     <style>
       html, body, #game { margin: 0; height: 100%; background: #291632; overflow: hidden; }
       canvas { display: block; touch-action: none; }
@@ -11,6 +12,23 @@
   </head>
   <body>
     <main id="game"></main>
+    <form id="tuning" hidden>
+      <h1>Flat flight</h1>
+      <div class="telemetry">
+        <div>Height (y) <output id="height"></output></div>
+        <div>Velocity <output id="velocity"></output></div>
+        <div>Held time <output id="held"></output></div>
+        <div>Snow <output id="snow"></output></div>
+      </div>
+      <p>Positive y points down.</p>
+      <label>Gravity (px/s²) <input name="GRAVITY" type="number" min="0" step="any" required></label>
+      <label>Thrust (px/s²) <input name="THRUST" type="number" min="0" step="any" required></label>
+      <label>Passive melt (g/s) <input name="PASSIVE_MELT" type="number" min="0" step="any" required></label>
+      <label>Thrust melt (g/s) <input name="THRUST_MELT" type="number" min="0" step="any" required></label>
+      <button type="submit">Apply &amp; restart</button>
+      <button type="button" id="defaults">Reset defaults</button>
+      <button type="button" id="export" disabled>Export trace (JSON)</button>
+    </form>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

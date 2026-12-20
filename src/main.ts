@@ -1,6 +1,10 @@
 import Phaser from 'phaser'
 import { CEILING_Y, FLOOR_Y, SECTION_LENGTH, START_G, START_Y } from './sim/constants'
 import { advanceFrame, order1, radius, readyOrder } from './sim/order'
+import { setupTuning } from './tuning'
+
+const tuningMode = new URLSearchParams(location.search).has('tune')
+if (tuningMode) document.querySelector<HTMLFormElement>('#tuning')!.hidden = false
 
 const plum = 0x291632
 const peach = 0xffb66b
@@ -10,6 +14,7 @@ const stripeSpacing = 40
 
 class FlatStretch extends Phaser.Scene {
   private frame = { order: readyOrder(), accumulator: 0 }
+  private panel?: ReturnType<typeof setupTuning>
   private pressed = false
   private space?: Phaser.Input.Keyboard.Key
   private pointer?: Phaser.Input.Pointer
@@ -47,12 +52,22 @@ class FlatStretch extends Phaser.Scene {
       font: 'bold 22px sans-serif', color: '#62EAD6',
     }).setOrigin(0.5)
 
+    if (tuningMode) {
+      this.panel = setupTuning(this.game.canvas, () => {
+        this.frame = { order: readyOrder(), accumulator: 0 }
+        this.pressed = false
+        this.pointer = undefined
+        this.heading.setText('The Diner')
+        this.drawOrder()
+      })
+    }
     this.space = this.input.keyboard?.addKey('SPACE')
     this.space?.on(Phaser.Input.Keyboard.Events.DOWN, () => {
       this.pressed = true
     })
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
       if (!pointer.primaryDown) return
+      if (this.panel) this.game.canvas.focus()
       this.pointer = pointer
       this.pressed = true
     })
@@ -65,14 +80,17 @@ class FlatStretch extends Phaser.Scene {
 
     this.frame = advanceFrame(this.frame, delta, () => {
       // Keep a tap that began and ended between ticks for exactly one step.
-      const held = this.pressed || this.space?.isDown || this.pointer?.primaryDown
+      // Phaser reuses the mouse pointer for presses on the tuning form.
+      const onCanvas = this.pointer?.primaryDown && this.pointer.downElement === this.game.canvas
+      const held = this.pressed || this.space?.isDown || onCanvas
       this.pressed = false
       return Boolean(held)
-    })
+    }, this.panel?.run)
     this.drawOrder()
   }
 
   private drawOrder() {
+    this.panel?.draw(this.frame.order)
     const { phase, tick, distance, y, grams } = this.frame.order
     this.game.canvas.dataset.tick = String(tick)
     this.game.canvas.dataset.y = String(y)

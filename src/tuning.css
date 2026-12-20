@@ -1,0 +1,41 @@
+body:has(#tuning:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+}
+
+#tuning {
+  overflow: auto;
+  padding: 18px;
+  background: #fff5dc;
+  color: #291632;
+  font: 15px system-ui, sans-serif;
+}
+
+#tuning h1 { margin: 0 0 12px; font-size: 22px; }
+#tuning p { margin: 6px 0 14px; font-size: 13px; }
+#tuning .telemetry { background: #291632; color: #fff5dc; padding: 10px 12px; }
+#tuning .telemetry div, #tuning label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  line-height: 1.6;
+}
+
+#tuning output { font: bold 15px monospace; color: #62ead6; }
+#tuning label { margin-bottom: 6px; }
+#tuning input { width: 82px; padding: 4px; font: 15px monospace; }
+#tuning button {
+  width: 100%;
+  padding: 7px;
+  margin-top: 6px;
+  border: 2px solid #291632;
+  background: #62ead6;
+  color: inherit;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#tuning #defaults { background: transparent; }
+#tuning #export { background: #ffb66b; }
+#tuning button:disabled { opacity: 0.5; cursor: default; }
