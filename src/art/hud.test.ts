@@ -208,7 +208,8 @@ test('a melt explains gross costs and makes retry primary without dropping the k
 })
 
 test.each([false, true])('draws the exact theme and keeps every title action in reach (night %s)', unlocked => {
-  const menu = showTitle(pen, 0.5, unlocked, false, true, 'off')
+  const best = unlocked ? { served: 0, total: 0 } : undefined
+  const menu = showTitle(pen, 0.5, best, false, true, 'off')
   const theme = "Theme: snowball, as in 'a snowball's chance in hell'. Your snowball is your cargo and your fuel."
   expect(vi.mocked(copyLine).mock.calls.map(call => call[1]).join(' ')).toBe(theme)
   expect(menu.description.split('\n')[1]).toBe(theme)
@@ -232,9 +233,53 @@ test.each([false, true])('draws the exact theme and keeps every title action in 
 })
 
 test('a fresh embedded title shows a ghost status and omits unavailable controls', () => {
-  const menu = showTitle(pen, 0, false, false, undefined, 'unavailable')
+  const menu = showTitle(pen, 0, undefined, false, undefined, 'unavailable')
   expect(menu.description).toContain('No ghost yet')
   expect(menu.description).not.toMatch(/Window only|Fullscreen|Ghost (on|off)/)
   expect(menu.actionAt({ x: 597, y: 30 })).toBeUndefined()
   expect(menu.actionAt({ x: 714, y: 30 })).toBeUndefined()
+})
+
+test('the locked Night Shift shows its rule without a shortcut or tap target', () => {
+  const menu = showTitle(pen, 0, undefined, false, undefined, 'off')
+  const rule = 'Finish the 3 orders to unlock'
+  expect(vi.mocked(label).mock.calls.map(call => call[1])).toEqual(expect.arrayContaining(['Night Shift', rule]))
+  expect(menu.description).toContain(`Night Shift locked\n${rule}`)
+  expect(menu.description).not.toContain('[N]')
+  expect(menu.actionAt({ x: 480, y: 368 })).toBeUndefined()
+})
+
+test.each([
+  [0, 0, '0 customers · 0 g'],
+  [1, 49, '1 customer · 49 g'],
+  [100, 3905, '100 customers · 3905 g'],
+] as const)('the unlocked title draws and announces the best streak of %i', (served, total, score) => {
+  const menu = showTitle(pen, 0, { served, total }, false, undefined, 'off')
+  const detail = `Best streak: ${score}`
+  expect(menu.description).toContain(`Night Shift [N]\n${detail}`)
+  expect(menu.description).not.toContain('unlock')
+  const night = menu.actions.find(b => b.action === 'night')!
+  const size = vi.mocked(label).mock.calls.find(call => call[1] === detail)![4]
+  expect(labelWidth(detail, size)).toBeLessThan(night.width)
+  expect(menu.actionAt(night)).toBe('night')
+})
+
+test.each([[63, 0, 56], [0, 0, 0]])('campaign receipt for %i + %i + %i offers Night Shift first', (...portions) => {
+  const menu = showMenu(pen, { ...startShift(portions), portions }, 'result')
+  expect(menu.primary).toBe('night')
+  expect(menu.description).toContain('Night Shift [Space]\nPlay Again [R]\nTitle [T]')
+  expect(menu.actionAt({ x: 480, y: 405 })).toBe('night')
+  expect(menu.actionAt({ x: 390, y: 469 })).toBe('again')
+})
+
+test.each([
+  ['gapPause', 'Paused: the game lost a moment'],
+  ['pause', 'Paused'],
+] as const)('%s draws and announces the correct pause heading', (screen, heading) => {
+  const menu = showMenu(pen, startShift(), screen)
+  expect(menu.description.split('\n')[0]).toBe(heading)
+  expect(menu.primary).toBe('resume')
+  const [, text, , , size, , bold] = vi.mocked(label).mock.calls[0]
+  expect(text).toBe(heading)
+  expect(labelWidth(text, size, bold)).toBeLessThan(496)
 })

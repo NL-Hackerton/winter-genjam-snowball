@@ -8,13 +8,14 @@ Three devils ordered sundaes, and every puff that keeps you above the flames cos
 
 ## Controls
 
+- Best in landscape on phones.
 - Press **Space**, click **Start** or tap **Start**. Press again to launch.
 - Hold **Space** or the **left mouse button** to lift. On a **touchscreen**, press and hold one finger on the playfield. Release to coast.
 - **R** retries the order. In the campaign, you keep your best serving for that order.
 - **Esc** pauses the game.
 - **M** mutes or restores sound and music.
 - **G** toggles the ghost of your best run.
-- **N** starts Night Shift from the campaign receipt.
+- On the campaign receipt, **Space** or **N** starts Night Shift. **R** plays the campaign again.
 - **F** toggles fullscreen on the title screen where available.
 
 ## What to try

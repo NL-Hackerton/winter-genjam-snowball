@@ -66,7 +66,7 @@ class Flight extends Phaser.Scene {
       this.audio.setSuspended(true)
     }
     const show = () => {
-      this.audio.setSuspended(this.menu?.screen === 'pause')
+      this.audio.setSuspended(this.menu?.primary === 'resume')
     }
     this.game.events.on(Phaser.Core.Events.HIDDEN, hide)
     this.game.events.on(Phaser.Core.Events.VISIBLE, show)
@@ -88,7 +88,7 @@ class Flight extends Phaser.Scene {
     this.controls = bindControls(this, {
       press: point => this.press(point),
       touchEnd: () => this.audio.gesture(),
-      pause: () => this.pause(),
+      pause: () => this.pause('focus'),
       shortcut: code => {
         if (code === 'KeyM') return this.toggleMute()
         this.audio.gesture()
@@ -98,7 +98,9 @@ class Flight extends Phaser.Scene {
           this.toggleGhost()
         } else if (code === 'Escape') {
           if (this.menu?.primary === 'resume') this.choose('resume')
-          else this.pause(true)
+          else this.pause()
+        } else if (code === 'KeyR' && this.menu?.screen === 'result' && this.menu.offers('again')) {
+          this.choose('again')
         } else if (code === 'KeyR' && (this.menu ? this.menu.offers('retry')
           : this.activeShift.frame.order.phase !== 'ready')) {
           this.choose('retry')
@@ -148,7 +150,7 @@ class Flight extends Phaser.Scene {
       return false
     }
     if (point && this.activeShift.frame.order.phase === 'ready' && contains(readyPause, point)) {
-      this.pause(true)
+      this.pause()
       return false
     }
     if (point && this.activeShift.frame.order.phase === 'running') {
@@ -164,14 +166,14 @@ class Flight extends Phaser.Scene {
     return this.resumeAt === undefined ? true : 'hold' as const
   }
 
-  private pause(includeReady = false) {
+  private pause(source: 'manual' | 'focus' | 'gap' = 'manual') {
     this.controls.clear()
     this.activeShift.frame.accumulator = 0
     const { phase } = this.activeShift.frame.order
-    if (this.menu || (phase !== 'running' && !(includeReady && phase === 'ready'))) return
+    if (this.menu || (phase !== 'running' && !(source === 'manual' && phase === 'ready'))) return
     this.resumeAt = undefined
     this.audio.setSuspended(true)
-    this.openMenu('pause')
+    this.openMenu(source === 'gap' ? 'gapPause' : 'pause')
   }
 
   private toggleMute() {
@@ -224,11 +226,11 @@ class Flight extends Phaser.Scene {
       c.drawImage(this.bars[0], 0, 0)
       const fullscreen = document.fullscreenElement ? 'on'
         : document.fullscreenEnabled && !this.fullscreenDenied ? 'off' : 'unavailable'
-      const menu = showTitle(c, this.titleTime, !!this.nightBest, this.audio.muted,
+      const menu = showTitle(c, this.titleTime, this.nightBest, this.audio.muted,
         this.campaignGhosts.some(Boolean) ? this.showGhost : undefined, fullscreen)
       return this.display(menu)
     }
-    if (screen === 'pause' || this.resultAt !== undefined) this.drawWorld()
+    if (screen !== 'result' || this.resultAt !== undefined) this.drawWorld()
     else c.drawImage(this.bar, 0, 0)
     const progress = this.resultAt === undefined ? 1 : Math.min(1, (performance.now() - this.resultAt) / SERVE_MS)
     this.animatingResult = progress < 1
@@ -244,7 +246,7 @@ class Flight extends Phaser.Scene {
   private closeMenu(resuming = false) {
     // Keep pointer capture for a hold beginning on Resume. Pause cleared all old input.
     if (!resuming) this.controls.clear()
-    if (this.menu?.screen === 'pause') this.audio.setSuspended(document.hidden)
+    if (this.menu?.primary === 'resume') this.audio.setSuspended(document.hidden)
     this.resultAt = undefined
     this.menu = undefined
   }
@@ -330,7 +332,7 @@ class Flight extends Phaser.Scene {
       delta = Math.min(delta, time - this.resumeAt)
       this.resumeAt = undefined
     }
-    if (phase === 'running' && delta > PAUSE_GAP_MS) return this.pause()
+    if (phase === 'running' && delta > PAUSE_GAP_MS) return this.pause('gap')
     delta = Math.min(delta, MAX_FRAME_MS)
     this.effects?.advance(delta)
     const run = this.panel?.run

@@ -1,7 +1,7 @@
 import { delivery } from './art/customer'
 import { button, contains, ghostText, soundText, type Button } from './art/hud'
 import { box, cream, fire, headline, label, labelWidth, mint, path, peach, plum, star, type Pen } from './art/ink'
-import { setting, titleArt, titleLines } from './art/title'
+import { nightButton, setting, titleArt, titleLines } from './art/title'
 import type { Point } from './controls'
 import { orderResult, portion, receipt, type Shift } from './sim/campaign'
 import type { NightScore, NightShift } from './sim/night'
@@ -9,7 +9,7 @@ import { snowLoss } from './sim/order'
 import { campaign } from './sim/routes'
 
 export type MenuAction = 'retry' | 'settle' | 'again' | 'resume' | 'title' | 'night'
-export type Screen = 'result' | 'pause' | 'title'
+export type Screen = 'result' | 'pause' | 'gapPause' | 'title'
 
 function paper(c: Pen, top: number, bottom: number) {
   box(c, 240, top + 7, 496, bottom - top + 6, plum, 6)
@@ -72,7 +72,7 @@ function drawNightReceipt(c: Pen, night: NightShift, best: NightScore) {
   return lines
 }
 
-export function showMenu(c: Pen, shift: Shift, screen: 'pause' | 'result', best?: NightScore, night?: NightShift, progress = 1) {
+export function showMenu(c: Pen, shift: Shift, screen: Exclude<Screen, 'title'>, best?: NightScore, night?: NightShift, progress = 1) {
   const bill = night ? undefined : receipt(shift)
   const result = orderResult(shift)
   const actions: (Button & { action: MenuAction })[] = []
@@ -94,14 +94,14 @@ export function showMenu(c: Pen, shift: Shift, screen: 'pause' | 'result', best?
     add('title', 'Title [T]', 622, 437, 156)
   } else if (bill) {
     lines = drawReceipt(c, bill)
-    add('again', 'Play Again [Space]', 480, 405, 314)
-    add('night', 'Night Shift [N]', 390, 469, 264)
+    add('night', 'Night Shift [Space]', 480, 405, 314)
+    add('again', 'Play Again [R]', 390, 469, 264)
     add('title', 'Title [T]', 622, 469, 156)
   } else {
     paper(c, 137, 399)
-    if (screen === 'pause') {
-      lines = ['Paused']
-      label(c, lines[0], 480, 195, 28, plum, true)
+    if (screen === 'pause' || screen === 'gapPause') {
+      lines = [screen === 'gapPause' ? 'Paused: the game lost a moment' : 'Paused']
+      label(c, lines[0], 480, 195, screen === 'gapPause' ? 13 : 28, plum, true)
       add('resume', 'Resume [Space]', 480, 272, 268)
       if (night?.status === 'ranked') {
         add('retry', 'End streak & practice [R]', 408, 342, 312)
@@ -161,20 +161,22 @@ export function showMenu(c: Pen, shift: Shift, screen: 'pause' | 'result', best?
 
 type MenuButton = Button & { action: MenuAction | 'mute' | 'ghost' | 'fullscreen' }
 
-export function showTitle(c: Pen, time: number, unlocked: boolean, muted: boolean, ghost: boolean | undefined,
+export function showTitle(c: Pen, time: number, best: NightScore | undefined, muted: boolean, ghost: boolean | undefined,
   fullscreen: 'on' | 'off' | 'unavailable') {
   titleArt(c, time)
   const actions: MenuButton[] = [
-    { action: 'again', text: 'Start [Space]', x: 480, y: unlocked ? 298 : 331, width: 318, height: 60 },
+    { action: 'again', text: 'Start [Space]', x: 480, y: 294, width: 360, height: 52 },
   ]
-  if (unlocked) actions.push({ action: 'night', text: 'Night Shift [N]', x: 480, y: 368, width: 318, height: 54 })
-  for (const b of actions) button(c, b, b.action === 'again' ? mint : peach, b.action === 'again' ? 20 : 17)
+  button(c, actions[0], mint, 20)
+  const lines = [...titleLines]
+  const night = nightButton(c, best)
+  if (best) actions.push({ ...night, action: 'night' })
+  else lines.push(night.text)
   const offset = fullscreen === 'unavailable' ? 135 : 0
   const sound: MenuButton = { action: 'mute', text: soundText(muted),
     x: 228 + offset, y: 30, width: 214, height: 44 }
   setting(c, sound, muted ? 'muted' : 'sound', muted ? peach : mint)
   actions.push(sound)
-  const lines = [...titleLines]
   const ghostX = 462 + offset
   if (ghost === undefined) {
     label(c, ghostText(ghost), ghostX, 30, 13, cream)

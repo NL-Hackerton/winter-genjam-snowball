@@ -10,10 +10,22 @@
       canvas { display: block; touch-action: none; }
       canvas:focus-visible { outline: 1px solid #62EAD6; outline-offset: -1px; }
       #announcer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      #rotate { display: none; }
+      @media (orientation: portrait) and (any-pointer: coarse) {
+        #rotate {
+          /* The centered 16:9 canvas extends 9/32 of the viewport width below its midpoint. */
+          position: absolute; inset: calc(50% + 28.125vw + 4vh) 0 auto;
+          display: block; text-align: center; pointer-events: none;
+          color: #62EAD6; font: 600 1rem system-ui, sans-serif;
+        }
+      }
     </style>
   </head>
   <body>
-    <main id="game"><div id="announcer" aria-live="polite" aria-atomic="true"></div></main>
+    <main id="game">
+      <div id="announcer" aria-live="polite" aria-atomic="true"></div>
+      <div id="rotate">Rotate for a bigger view</div>
+    </main>
     <form id="tuning" hidden>
       <h1>Flat flight</h1>
       <div class="telemetry">
