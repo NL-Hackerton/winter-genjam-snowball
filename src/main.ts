@@ -2,7 +2,9 @@ import Phaser from 'phaser'
 import { customer } from './art/customer'
 import { FlightEffects } from './art/effects'
 import { backBar, course, ghostPath, lowLaneGuide } from './art/fountain'
-import { contains, ghostButton, hud, mute, pause, ready, retry, snowball, soundButton } from './art/hud'
+import {
+  contains, countdown, ghostButton, ghostText, hud, mute, pause, ready, readyPause, retry, snowball, soundButton,
+} from './art/hud'
 import { headline, plum } from './art/ink'
 import { Soundtrack } from './audio/soundtrack'
 import { createSink } from './audio/synth'
@@ -12,7 +14,7 @@ import { readNightBest, saveNightBest } from './nightStorage'
 import { readPreference, savePreference } from './preferences'
 import { showMenu, showTitle, type MenuAction, type Screen } from './results'
 import { receipt, resolveResult, startShift } from './sim/campaign'
-import { HIT_STOP_MS, MAX_FRAME_MS, PAUSE_GAP_MS, RESULT_GUARD_MS, SERVE_MS } from './sim/constants'
+import { HIT_STOP_MS, MAX_FRAME_MS, PAUSE_GAP_MS, RESULT_GUARD_MS, RESUME_MS, SERVE_MS } from './sim/constants'
 import { recordGhost } from './sim/ghost'
 import { bestNight, finishNightLeg, nextNightLeg, practiceLast, startNight, type NightShift } from './sim/night'
 import { advanceFrame } from './sim/order'
@@ -34,7 +36,8 @@ class Flight extends Phaser.Scene {
   private menu?: ReturnType<typeof showMenu>
   private panel?: ReturnType<typeof setupTuning>
   private controls!: ReturnType<typeof bindControls>
-  private resumedAt?: number
+  private resumeAt?: number
+  private announcer = document.querySelector<HTMLElement>('#announcer')!
   private resultAt?: number
   private animatingResult = false
   private titleTime = 0
@@ -54,6 +57,7 @@ class Flight extends Phaser.Scene {
   }
 
   create() {
+    this.game.canvas.setAttribute('role', 'img')
     const { width, height } = this.scale
     this.surface = this.textures.createCanvas('fountain', width, height)!
     this.surface.context.lineCap = this.surface.context.lineJoin = 'round'
@@ -88,19 +92,19 @@ class Flight extends Phaser.Scene {
       shortcut: code => {
         if (code === 'KeyM') return this.toggleMute()
         this.audio.gesture()
-        if (code === 'KeyF' && this.menu?.screen === 'title') {
+        if (code === 'KeyF' && this.menu?.offers('fullscreen')) {
           void this.toggleFullscreen()
         } else if (code === 'KeyG' && !tuningMode) {
           this.toggleGhost()
         } else if (code === 'Escape') {
           if (this.menu?.primary === 'resume') this.choose('resume')
-          else this.pause()
+          else this.pause(true)
         } else if (code === 'KeyR' && (this.menu ? this.menu.offers('retry')
           : this.activeShift.frame.order.phase !== 'ready')) {
           this.choose('retry')
         } else if (code === 'Enter' && this.menu?.primary === 'retry' && this.menu.offers('settle')) {
           this.choose('settle')
-        } else if (code === 'KeyT' && this.menu?.offers('title')) {
+        } else if (code === 'KeyT' && (this.menu ? this.menu.offers('title') : this.activeShift.frame.order.phase === 'ready')) {
           this.choose('title')
         } else if (code === 'KeyN' && this.menu?.offers('night')) {
           this.choose('night')
@@ -140,6 +144,11 @@ class Flight extends Phaser.Scene {
       }
       if (action === 'fullscreen') return () => { void this.toggleFullscreen() }
       if (action) this.choose(action)
+      if (action === 'resume' && this.resumeAt !== undefined) return 'hold' as const
+      return false
+    }
+    if (point && this.activeShift.frame.order.phase === 'ready' && contains(readyPause, point)) {
+      this.pause(true)
       return false
     }
     if (point && this.activeShift.frame.order.phase === 'running') {
@@ -152,13 +161,15 @@ class Flight extends Phaser.Scene {
         return false
       }
     }
-    return true
+    return this.resumeAt === undefined ? true : 'hold' as const
   }
 
-  private pause() {
+  private pause(includeReady = false) {
     this.controls.clear()
     this.activeShift.frame.accumulator = 0
-    if (this.menu || this.activeShift.frame.order.phase !== 'running') return
+    const { phase } = this.activeShift.frame.order
+    if (this.menu || (phase !== 'running' && !(includeReady && phase === 'ready'))) return
+    this.resumeAt = undefined
     this.audio.setSuspended(true)
     this.openMenu('pause')
   }
@@ -174,16 +185,31 @@ class Flight extends Phaser.Scene {
     return !tuningMode && this.menu?.screen !== 'title' && (!!this.menu || this.activeShift.frame.order.phase === 'ready')
   }
 
+  private get ghostSetting() {
+    const campaignMenu = this.menu?.screen === 'title' || (!this.night && this.shift.portions.length === campaign.length)
+    const available = campaignMenu ? this.campaignGhosts.some(Boolean) : this.replay?.best
+    return available ? this.showGhost : undefined
+  }
+
   private toggleGhost() {
+    if (this.ghostSetting === undefined) return
     this.showGhost = !this.showGhost
     savePreference('showGhost', this.showGhost)
     if (this.menu) this.openMenu(this.menu.screen)
     else this.drawOrder()
   }
 
+  private describe(text: string) {
+    if (this.canTapGhost) text += `\n${ghostText(this.ghostSetting)}`
+    // Animated menus and flight redraw frequently. Announce only a change of text.
+    if (this.game.canvas.getAttribute('aria-label') === text) return
+    this.game.canvas.setAttribute('aria-label', text)
+    this.announcer.textContent = text
+  }
+
   private refresh() {
     if (this.menu?.screen !== 'title') soundButton(this.surface.context, this.audio.muted)
-    if (this.canTapGhost) ghostButton(this.surface.context, this.showGhost)
+    if (this.canTapGhost) ghostButton(this.surface.context, this.ghostSetting)
     this.surface.refresh()
   }
 
@@ -197,7 +223,8 @@ class Flight extends Phaser.Scene {
       c.drawImage(this.bars[0], 0, 0)
       const fullscreen = document.fullscreenElement ? 'on'
         : document.fullscreenEnabled && !this.fullscreenDenied ? 'off' : 'unavailable'
-      const menu = showTitle(c, this.titleTime, !!this.nightBest, this.audio.muted, this.showGhost, fullscreen)
+      const menu = showTitle(c, this.titleTime, !!this.nightBest, this.audio.muted,
+        this.campaignGhosts.some(Boolean) ? this.showGhost : undefined, fullscreen)
       return this.display(menu)
     }
     if (screen === 'pause' || this.resultAt !== undefined) this.drawWorld()
@@ -208,25 +235,24 @@ class Flight extends Phaser.Scene {
   }
 
   private display(menu: ReturnType<typeof showMenu>) {
-    if (menu.description !== this.menu?.description) this.game.canvas.setAttribute('aria-label', menu.description)
     this.menu = menu
+    this.describe(menu.description)
     this.refresh()
   }
 
-  private closeMenu() {
-    this.controls.clear()
-    this.game.canvas.removeAttribute('aria-label')
+  private closeMenu(resuming = false) {
+    // Keep pointer capture for a hold beginning on Resume. Pause cleared all old input.
+    if (!resuming) this.controls.clear()
     if (this.menu?.screen === 'pause') this.audio.setSuspended(document.hidden)
     this.resultAt = undefined
     this.menu = undefined
   }
 
   private choose(action: MenuAction) {
-    this.closeMenu()
+    this.closeMenu(action === 'resume')
     if (action === 'resume') {
-      this.drawOrder()
-      this.resumedAt = performance.now()
-      return
+      if (this.activeShift.frame.order.phase === 'running') this.resumeAt = performance.now() + RESUME_MS
+      return this.drawOrder()
     }
     if (action === 'title') {
       this.night = undefined
@@ -270,7 +296,7 @@ class Flight extends Phaser.Scene {
     }
     this.bar = this.bars[(this.route.number - 1) % this.bars.length]
     this.effects = params.get('effects') === 'off' ? undefined : new FlightEffects()
-    this.resumedAt = undefined
+    this.resumeAt = undefined
     const { dataset } = this.game.canvas
     dataset.seed = String(this.route.seed)
     dataset.portions = JSON.stringify(this.night ? [] : this.shift.portions)
@@ -297,10 +323,11 @@ class Flight extends Phaser.Scene {
     }
     if (this.menu || (phase === 'ready' && !this.controls.active)) return
 
-    // The first frame can span a suspended tab. Only count time since Resume.
-    if (this.resumedAt !== undefined) {
-      delta = Math.min(delta, Math.max(0, time - this.resumedAt))
-      this.resumedAt = undefined
+    if (this.resumeAt !== undefined) {
+      // Never spend countdown time on flight, even if a frame straddles the deadline.
+      if (time < this.resumeAt) return this.drawOrder()
+      delta = Math.min(delta, time - this.resumeAt)
+      this.resumeAt = undefined
     }
     if (phase === 'running' && delta > PAUSE_GAP_MS) return this.pause()
     delta = Math.min(delta, MAX_FRAME_MS)
@@ -312,14 +339,14 @@ class Flight extends Phaser.Scene {
       hitStopMs: this.effects && HIT_STOP_MS,
       onTick: (held, state, remainingMs) => {
         this.audio.tick(held, previous, state)
-        previous = state
         run?.onTick(held, state)
         const improved = this.replay?.onTick(state)
         if (improved && !this.night) {
           this.campaignGhosts[this.shift.portions.length] = improved
           saveCampaignGhost(improved)
         }
-        this.effects?.emit(held, state, remainingMs)
+        this.effects?.emit(held, state, remainingMs, previous)
+        previous = state
       },
     }, this.route)
     if (this.night && (active.frame.order.phase === 'finished' || active.frame.order.phase === 'melted')) {
@@ -379,9 +406,16 @@ class Flight extends Phaser.Scene {
       }
     }
     this.drawWorld()
-    if (phase === 'running') hud(c, route, this.activeShift)
-    else if (phase === 'ready') {
-      ready(c, route, this.night)
+    if (phase === 'running') {
+      const description = hud(c, route, this.activeShift)
+      if (this.resumeAt !== undefined) {
+        countdown(c, Math.max(1, Math.ceil(3 * (this.resumeAt - performance.now()) / RESUME_MS)))
+        this.describe('Resuming · Hold to lift')
+      } else {
+        this.describe(description)
+      }
+    } else if (phase === 'ready') {
+      this.describe(ready(c, route, this.night))
       if (!this.panel) {
         if (route.number === 3) customer(c, route.number, 795, 229, 0.98)
         else customer(c, route.number, 795, 293, 1.1)

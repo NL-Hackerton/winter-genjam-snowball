@@ -66,7 +66,7 @@ export async function checkFrames(page, canvas, url) {
     await wait()
     await fit(canvas, 640, 360)
   }
-  await canvas.evaluate(() => localStorage.clear())
+  // Keep the Diner best from checkGhost to exercise the enabled toggle across reloads.
   await load()
   await shot('640x360')
   await point(128, 15, true)
@@ -132,7 +132,7 @@ export async function checkFrames(page, canvas, url) {
   })
   await point(714, 30)
   await wait()
-  assert.match(await menu(canvas), /Window only/)
+  assert.doesNotMatch(await menu(canvas), /Window only|Fullscreen/)
   await point(480, 331, true)
   for (let order = 1; order <= 3; order++) {
     await wait()
@@ -150,7 +150,8 @@ export async function checkFrames(page, canvas, url) {
   assert.equal(await canvas.getAttribute('data-mode'), 'ranked')
   assert.equal((await state()).tick, 0)
   await load(`allow="fullscreen 'none'"`)
-  assert.match(await menu(canvas), /Night Shift.*Window only/s)
+  assert.match(await menu(canvas), /Night Shift/)
+  assert.doesNotMatch(await menu(canvas), /Window only|Fullscreen/)
   await point(480, 368)
   assert.equal(await canvas.getAttribute('data-mode'), 'ranked')
   console.log('Title and scaled campaign through ranked Night Shift passed, including fullscreen, denial and rotated touch')

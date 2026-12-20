@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { frames, untilResult } from './frames.mjs'
+import { checkAnnouncement, frames, untilResult } from './frames.mjs'
 import { advanceActive } from './check-impact.mjs'
 
 const state = canvas => canvas.evaluate(c => JSON.parse(c.dataset.state))
@@ -46,6 +46,21 @@ export async function checkControls(page, canvas) {
     await retry()
   }
 
+  // Holding Resume works identically with a captured mouse or touch.
+  for (const [down, up] of devices.slice(1)) {
+    await keyboard.press('Space')
+    await frames(clock, 500)
+    const falling = await state(canvas)
+    await keyboard.press('Escape')
+    await down()
+    await frames(clock, 600)
+    assert.deepEqual(await state(canvas), falling)
+    await frames(clock, 100)
+    await up()
+    assert.ok(Math.abs(falling.grams - (await state(canvas)).grams - 6 * 3.05 / 60) < 1e-9)
+    await retry()
+  }
+
   await touch('touchStart', finger)
   await touch('touchCancel')
   await clock.fastForward(100)
@@ -79,27 +94,49 @@ export async function checkControls(page, canvas) {
   assert.deepEqual(await state(canvas), reference[0])
   await canvas.click({ position: { x: 480, y: 272 } })
   await keyboard.down('Space') // Auto-repeat from the old hold must not re-engage thrust.
+  await frames(clock, 600)
+  assert.deepEqual(await state(canvas), reference[0])
   await frames(clock, 250)
   assert.deepEqual(await state(canvas), reference[1])
   await keyboard.up('Space')
 
-  // Discard even a partial tick, and consume Space while the Resume button is focused.
+  // The countdown consumes no ticks. A tap released during it cannot leak thrust.
   await clock.fastForward(15)
   await keyboard.press('Escape')
   await clock.fastForward(10000)
-  await keyboard.down('Space')
-  await clock.fastForward(10)
+  await keyboard.press('Space')
+  await frames(clock, 500)
+  await checkAnnouncement(canvas, /Resuming/)
   assert.deepEqual(await state(canvas), reference[1])
-  await clock.fastForward(90)
-  await keyboard.up('Space')
+  await frames(clock, 200)
   const resumed = await state(canvas)
   assert.equal(resumed.tick, 30)
   assert.ok(Math.abs(reference[1].grams - resumed.grams - 6 * 0.65 / 60) < 1e-9)
+
+  // Pause while falling, then hold Resume all the way into the first six active ticks.
+  assert.ok(resumed.vy > 0)
+  await keyboard.press('Escape')
+  await keyboard.down('Space')
+  await frames(clock, 600)
+  assert.deepEqual(await state(canvas), resumed)
+  await frames(clock, 100)
+  await keyboard.up('Space')
+  const powered = await state(canvas)
+  assert.equal(powered.tick, 36)
+  assert.ok(powered.vy < resumed.vy)
+  assert.ok(Math.abs(resumed.grams - powered.grams - 6 * 3.05 / 60) < 1e-9)
   await canvas.tap({ position: { x: 870, y: 30 } })
   assert.match(await canvas.getAttribute('aria-label'), /Paused/)
   await canvas.tap({ position: { x: 384, y: 342 } })
   await clock.fastForward(500)
   assert.deepEqual(await state(canvas), ready)
+  await canvas.tap({ position: { x: 198, y: 24 } })
+  await checkAnnouncement(canvas, /Paused.*Title/s)
+  await keyboard.press('Escape')
+  assert.deepEqual(await state(canvas), ready)
+  await keyboard.press('t')
+  await checkAnnouncement(canvas, /Start/)
+  await keyboard.press('Space')
   // Retrying mid-hold releases capture. Only a fresh key tap can power the next flight.
   await touch('touchStart', finger)
   await frames(clock, 150)

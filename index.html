@@ -9,10 +9,11 @@
       html, body, #game { margin: 0; height: 100%; background: #291632; overflow: hidden; }
       canvas { display: block; touch-action: none; }
       canvas:focus-visible { outline: 1px solid #62EAD6; outline-offset: -1px; }
+      #announcer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     </style>
   </head>
   <body>
-    <main id="game"></main>
+    <main id="game"><div id="announcer" aria-live="polite" aria-atomic="true"></div></main>
     <form id="tuning" hidden>
       <h1>Flat flight</h1>
       <div class="telemetry">

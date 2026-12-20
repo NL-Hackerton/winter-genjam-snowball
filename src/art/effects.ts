@@ -1,5 +1,5 @@
 import {
-  CEILING_Y, FLOOR_Y, HIT_DAMAGE, HIT_STOP_MS, POWDER_MS, SHAKE_MS, SHAKE_PX, STEAM_MS,
+  CEILING_Y, FLOOR_Y, GROWTH_MS, HIT_DAMAGE, HIT_STOP_MS, POWDER_MS, SHAKE_MS, SHAKE_PX, START_G, STEAM_MS,
 } from '../sim/constants'
 import { radius, type OrderState } from '../sim/order'
 import { ballX } from './fountain'
@@ -27,18 +27,32 @@ export class FlightEffects {
   private now = 0
   powder: Powder[] = []
   steam?: Steam
+  growth?: { born: number, text: string }
+  private draftGain = 0
   hits = 0
 
   advance(ms: number) {
     this.now += ms
     this.powder = this.powder.filter(p => this.now - p.born < POWDER_MS)
     if (this.steam && this.now - this.steam.born >= STEAM_MS) this.steam = undefined
+    if (this.growth && this.now - this.growth.born >= GROWTH_MS) this.growth = undefined
   }
 
-  emit(held: boolean, state: OrderState, remainingMs: number) {
+  emit(held: boolean, state: OrderState, remainingMs: number, previous?: OrderState) {
     // Date each emission at its tick, including frames containing several ticks.
     const born = this.now - remainingMs
     const { tick, y, impact, recovery } = state
+    if (previous && recovery) {
+      // A drift can overlap a draft or hit the cap. Identify it by its claim, not the gain.
+      const pickup = state.claimedDrifts !== previous.claimedDrifts
+      if (pickup || recovery.draftId !== previous.recovery?.draftId) this.draftGain = 0
+      if (!pickup) this.draftGain += recovery.grams
+      if (pickup || (previous.grams <= START_G && state.grams > START_G)) {
+        const gain = pickup ? recovery.grams : this.draftGain
+        const amount = gain >= 1 ? Math.round(gain) : gain >= 0.05 ? gain.toFixed(1) : ''
+        this.growth = { born, text: amount ? `+${amount} g` : '+g' }
+      }
+    }
     if (impact) this.hits++
     if (remainingMs < STEAM_MS && (impact || state.phase === 'melted')) {
       this.steam = {
@@ -102,6 +116,18 @@ export class FlightEffects {
       }
     }
     if (this.steam) this.drawSteam(c, this.steam, state)
+    if (this.growth) {
+      const t = (this.now - this.growth.born) / GROWTH_MS
+      c.globalAlpha = Math.min(1, (1 - t) * 3)
+      c.beginPath()
+      c.arc(ballX, state.y, radius(START_G) + 6 + 32 * t, 0, 2 * Math.PI)
+      c.strokeStyle = mint
+      c.lineWidth = 5 - 3 * t
+      c.stroke()
+      const y = Math.max(85, Math.min(475, state.y - 28 * t))
+      box(c, ballX + 65, y - 18, 96, 36, plum, 12)
+      label(c, this.growth.text, ballX + 113, y, 15, mint)
+    }
     c.restore()
   }
 

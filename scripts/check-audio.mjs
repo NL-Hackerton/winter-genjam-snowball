@@ -60,7 +60,7 @@ export async function checkAudio(page, canvas, capture) {
   await canvas.focus()
   await keyboard.down('Space')
   await clock.runFor(300)
-  assert.equal(await canvas.getAttribute('aria-label'), null)
+  assert.match(await canvas.getAttribute('aria-label'), /^Ready/)
   assert.equal(await canvas.getAttribute('data-tick'), '0')
   assert.equal((await stats()).starts, 1) // Only music until a fresh launch press.
   await keyboard.up('Space')

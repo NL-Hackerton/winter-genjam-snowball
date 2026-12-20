@@ -9,9 +9,9 @@ class FlightInput {
   private held = new Set<Source>()
   private pending = new Set<Source>()
 
-  press(source: Source) {
+  press(source: Source, keepTap: boolean) {
     this.held.add(source)
-    this.pending.add(source)
+    if (keepTap) this.pending.add(source)
   }
 
   release(source: Source, cancel = false) {
@@ -36,7 +36,7 @@ class FlightInput {
 }
 
 export function bindControls(scene: Phaser.Scene, actions: {
-  press: (point?: Point) => boolean | (() => void)
+  press: (point?: Point) => boolean | 'hold' | (() => void)
   touchEnd: () => void
   shortcut: (code: string) => void
   pause: () => void
@@ -69,7 +69,8 @@ export function bindControls(scene: Phaser.Scene, actions: {
     if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
     if (event.code === 'Space') {
       event.preventDefault()
-      if (actions.press() === true) input.press('space')
+      const action = actions.press()
+      if (action === true || action === 'hold') input.press('space', action === true)
     } else {
       actions.shortcut(event.code)
     }
@@ -85,7 +86,7 @@ export function bindControls(scene: Phaser.Scene, actions: {
     // Touch grants fullscreen activation on pointerup. Cancellation discards it.
     if (typeof action === 'function') onRelease = action
     menuClick = action !== true
-    if (!menuClick) input.press('pointer')
+    if (action === true || action === 'hold') input.press('pointer', action === true)
   }
 
   canvas.addEventListener('pointerdown', event => {

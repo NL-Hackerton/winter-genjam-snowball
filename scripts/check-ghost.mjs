@@ -27,6 +27,7 @@ export async function checkGhost(page, canvas, reload, flyTrace, serving) {
 
   await canvas.evaluate(() => localStorage.clear())
   await load()
+  assert.match(await canvas.getAttribute('aria-label'), /No ghost yet/)
   const empty = await path()
   await flyTrace('diner-recovery', {})
   const saved = () => canvas.evaluate(() => JSON.parse(localStorage.getItem('snowball.ghost.1')))
@@ -35,6 +36,7 @@ export async function checkGhost(page, canvas, reload, flyTrace, serving) {
   assert.equal(best.samples.length, 451)
 
   await load()
+  assert.match(await canvas.getAttribute('aria-label'), /Ghost on/)
   const visible = await path()
   assert.ok(!visible.equals(empty), 'Missing ghost on reload')
   const inputs = { changeAt: 2565, held: true }
@@ -64,10 +66,10 @@ export async function checkGhost(page, canvas, reload, flyTrace, serving) {
   await load()
   // Preference writes must also work in memory when the iframe blocks storage.
   await keyboard.press('m')
-  await keyboard.press('g')
   assert.ok((await path()).equals(empty))
   assert.equal(await canvas.evaluate(() => window.audioStats().loops), 0)
   await flyTrace('diner-recovery', {})
+  await keyboard.press('g')
   await retry()
   assert.ok((await path()).equals(empty), 'Ghost setting lost on retry')
   await keyboard.press('g')

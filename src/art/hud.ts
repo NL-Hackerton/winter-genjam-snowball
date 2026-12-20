@@ -1,6 +1,6 @@
 import type { Point } from '../controls'
 import { servedCount, type Shift } from '../sim/campaign'
-import { NIGHT_MIN_G, START_G } from '../sim/constants'
+import { CEILING_Y, NIGHT_MIN_G, SHAKE_PX, START_G } from '../sim/constants'
 import type { NightShift } from '../sim/night'
 import { radius, type OrderState } from '../sim/order'
 import { campaign, diner, flat, type Route } from '../sim/routes'
@@ -17,11 +17,18 @@ export interface Button {
 
 export const retry: Button = { x: 73, y: 24, width: 126, height: 40, text: 'Retry [R]' }
 export const pause: Button = { x: 875, y: 24, width: 144, height: 40, text: 'Pause [Esc]' }
+export const readyPause = { ...pause, x: 198, width: 116 }
 export const mute: Button = { x: 759, y: 24, width: 64, height: 40, text: '' }
 
 // The pause slot is free on the ready screen and menus.
-export function ghostButton(c: Pen, visible: boolean) {
-  button(c, { ...pause, text: visible ? 'Ghost on [G]' : 'Ghost off [G]' }, visible ? mint : peach, 10)
+export function ghostText(visible?: boolean) {
+  return visible === undefined ? 'No ghost yet' : visible ? 'Ghost on [G]' : 'Ghost off [G]'
+}
+
+export function ghostButton(c: Pen, visible?: boolean) {
+  const text = ghostText(visible)
+  if (visible === undefined) label(c, text, pause.x, pause.y, 10, cream)
+  else button(c, { ...pause, text }, visible ? mint : peach, 10)
 }
 
 export function soundButton(c: Pen, muted: boolean) {
@@ -53,12 +60,11 @@ export function button(c: Pen, b: Button, color: string, size = 12) {
 export function snowMeter({ grams, y, recovery }: OrderState) {
   const snow = radius(grams)
   const ring = radius(START_G)
-  // Preserve both thresholds when rounding: a live serving and a first overfill.
-  const minimum = grams > START_G ? 101 : grams > 0 ? 1 : 0
-  const percent = Math.max(minimum, Math.round(grams / START_G * 100))
+  const offset = Math.max(snow, ring) + 22
+  const above = y - offset
   return {
-    snow, ring, text: `${percent}%`, x: ballX,
-    y: Math.max(22, Math.round(y - Math.max(snow, ring) - 22)),
+    snow, ring, text: `${Math.max(grams > 0 ? 1 : 0, Math.round(grams))} g`, x: ballX,
+    y: Math.round(above - 15 < CEILING_Y + SHAKE_PX ? y + offset : above),
     flash: grams > START_G && !!recovery?.grams,
   }
 }
@@ -106,10 +112,16 @@ export function snowball(c: Pen, state: OrderState, wince = false) {
   c.restore()
 
   c.save()
-  c.resetTransform() // The percentage follows height, never the world's shake.
-  box(c, x - 36, y - 15, 72, 30, plum, 10)
+  c.resetTransform() // The serving follows height, never the world's shake.
+  box(c, x - 43, y - 15, 86, 30, plum, 10)
   label(c, text, x, y, 15, state.grams > START_G ? mint : cream)
   c.restore()
+}
+
+export function countdown(c: Pen, count: number) {
+  box(c, 395, 208, 170, 124, plum, 25)
+  label(c, 'Resuming', 480, 235, 14, cream)
+  headline(c, String(count), 480, 281, 42, mint)
 }
 
 function progress(route: Route, distance: number) {
@@ -124,11 +136,13 @@ export function hud(c: Pen, route: Route, shift: Shift | NightShift) {
   const { name, step } = progress(route, state.distance)
   const night = 'status' in shift ? shift : undefined
   const served = 'portions' in shift && route !== flat ? servedCount(shift) : undefined
-  if (night?.status === 'ranked') button(c, { ...retry, text: 'End streak\n& practice' }, peach, 11)
-  else button(c, retry, peach)
+  const ranked = night?.status === 'ranked'
+  const restart = ranked ? { ...retry, text: 'End streak\n& practice' } : retry
+  button(c, restart, peach, ranked ? 11 : 12)
   button(c, pause, peach)
   const title = night?.status === 'practice' ? 'Practice' : 'Night Shift'
-  label(c, night ? `${title} · ${route.number}` : name, 348, served === undefined ? 25 : 14, 12, cream)
+  const order = night ? `${title} · ${route.number}` : name
+  label(c, order, 348, served === undefined ? 25 : 14, 12, cream)
   if (served !== undefined) label(c, `Served ${served}/${campaign.length}`, 348, 36, 12, mint)
   label(c, step, 691, 25, 14, cream)
   for (const [i, section] of route.sections.entries()) {
@@ -137,6 +151,7 @@ export function hud(c: Pen, route: Route, shift: Shift | NightShift) {
     box(c, x, 19, 16, 12, cream + '40', 3)
     if (fraction) box(c, x, 19, 16 * fraction, 12, mint, 3)
   }
+  return [`In flight · ${order}`, liftHint, pause.text, ranked ? 'End streak & practice [R]' : retry.text].join('\n')
 }
 
 export const goal = ['Serve 2 of 3 orders to win.', 'Grams left = score.']
@@ -146,6 +161,8 @@ const routeTips = [
   'Release early under the striped heat',
   'Low lane: grow in the draft under the table, then take the low gate',
 ]
+const warning = 'Top and bottom edges are hot'
+const liftHint = 'Hold to lift · Release to coast'
 
 function routeTip(c: Pen, route: Route) {
   const tip = routeTips[route.number - 1]
@@ -154,7 +171,7 @@ function routeTip(c: Pen, route: Route) {
   box(c, 480 - half - 36, y - 23, 2 * half + 72, route === diner ? 74 : 46, plum, 22)
   for (const side of [-1, 1]) star(c, 480 + side * (half + 18), y, 9, mint)
   label(c, tip, 480, y, 13, cream)
-  if (route === diner) label(c, 'Top and bottom edges are hot', 480, y + 28, 13, peach)
+  if (route === diner) label(c, warning, 480, y + 28, 13, peach)
 }
 
 export function ready(c: Pen, route: Route, night?: NightShift) {
@@ -168,6 +185,8 @@ export function ready(c: Pen, route: Route, night?: NightShift) {
   const x = 448
   box(c, 245, 133, 406, night ? 284 : 238, plum, 38)
   const order = `Order ${route.number}`
+  const name = night?.status === 'practice' ? 'Practice' : route.name
+  const lines = [`Ready · ${order} · ${name}`]
   const half = night ? 106 : 63
   box(c, x - half, 151, half * 2, 30, fire, 15)
   label(c, order, x, 166, 14, cream)
@@ -176,19 +195,25 @@ export function ready(c: Pen, route: Route, night?: NightShift) {
     star(c, x + side * (half + 52), 166, 6, mint)
   }
   if (night) {
-    headline(c, night.status === 'practice' ? 'Practice' : route.name, x, 213, 26)
-    label(c, `Seed ${route.seed}`, x, 251, 14, peach)
-    label(c, 'A melt or retry ends the streak ·', x, 288, 11, cream)
-    label(c, 'next leg starts with your', x, 312, 11, cream)
-    label(c, `last serving (min ${NIGHT_MIN_G} g)`, x, 336, 11, cream)
+    headline(c, name, x, 213, 26)
+    const seed = `Seed ${route.seed}`
+    const rules = ['A melt or retry ends the streak ·', 'next leg starts with your', `last serving (min ${NIGHT_MIN_G} g)`]
+    label(c, seed, x, 251, 14, peach)
+    rules.forEach((line, i) => label(c, line, x, 288 + i * 24, 11, cream))
+    lines.push(seed, rules.join(' '))
   } else if (route === flat) {
     headline(c, route.name, x, 250, 28)
   } else {
     headline(c, route.name, x, 221, route.name.length > 9 ? 28 : 34)
     label(c, goal[0], x, 268, 13, cream)
     label(c, goal[1], x, 295, 13, peach)
+    lines.push(goal.join(' '), routeTips[route.number - 1])
+    if (route === diner) lines.push(warning)
   }
-  label(c, 'Hold to lift · Release to coast', x, night ? 381 : 338, 12, mint)
+  label(c, liftHint, x, night ? 381 : 338, 12, mint)
   c.restore()
   if (!night && route !== flat) routeTip(c, route)
+  button(c, readyPause, peach, 10)
+  lines.push(liftHint, readyPause.text, 'Title [T]')
+  return lines.join('\n')
 }

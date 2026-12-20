@@ -230,9 +230,9 @@ export function ghostPath(c: Pen, samples: readonly number[], distance: number) 
   for (let dx = -150; dx <= 330; dx += 10) {
     const y = ghostY(samples, distance + dx)
     if (y === undefined) continue
-    c.globalAlpha = 0.65 * (1 - Math.abs(dx) / (dx < 0 ? 160 : 340))
-    dot(c, ballX + dx, y, 4, plum)
-    dot(c, ballX + dx, y, 2.6, mint)
+    c.globalAlpha = 1 - 0.6 * Math.abs(dx) / (dx < 0 ? 160 : 340)
+    dot(c, ballX + dx, y, 4.5, plum)
+    dot(c, ballX + dx, y, 3, mint)
   }
   c.restore()
 }

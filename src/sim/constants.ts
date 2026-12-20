@@ -1,6 +1,7 @@
 export const TICK_HZ = 60
 export const MAX_FRAME_MS = 100
 export const PAUSE_GAP_MS = 250
+export const RESUME_MS = 600
 export const RESULT_GUARD_MS = 350
 export const SERVE_MS = 700
 export const SCROLL_SPEED = 200
@@ -39,6 +40,7 @@ export const HIT_STOP_MS = 60
 export const SHAKE_MS = 120
 export const SHAKE_PX = 4
 export const POWDER_MS = 240
+export const GROWTH_MS = 800
 export const STEAM_MS = 550
 export const THRUST_PULSE_TICKS = 9
 export const LOW_SNOW_G = 25
