@@ -16,3 +16,5 @@ Both [flat flight bots](docs/PLAN.md#m1-prototype) passed with the original tuni
 Normal play starts on the Diner. Run `npm test -- src/sim/routes.test.ts --silent=false` to reproduce the [M2 route checks](docs/PLAN.md#m2-core-loop), including the [Diner recovery](docs/traces/diner-recovery.json) and both Banquet finishes ([low](docs/traces/banquet-low.json), [high](docs/traces/banquet-high.json)). Each saved route trace includes the practiced bot’s height targets and one input per tick.
 
 Only Next and Finish [settle an order](docs/issues/2.4.md). Retry keeps the best catch in memory for that order. Run `npm run test:browser` to replay the three orders and verify that the receipt totals 98 g even after a retry and double-clicks.
+
+[Flight controls](docs/issues/2.5.md) sample Space, the primary mouse button or one captured touch each tick. Escape or focus loss pauses flight. Use Space to resume or R to retry, then press again to launch. The [M2 browser check](scripts/check-controls.mjs) compares all three inputs and times ten retries each from flight and results.

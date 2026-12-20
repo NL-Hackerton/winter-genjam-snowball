@@ -7,8 +7,12 @@ export interface Shift {
   bests: readonly number[]
 }
 
+function readyFrame(): Frame {
+  return { order: readyOrder(), accumulator: 0 }
+}
+
 export function startShift(bests: readonly number[] = campaign.map(() => 0)): Shift {
-  return { frame: { order: readyOrder(), accumulator: 0 }, portions: [], bests }
+  return { frame: readyFrame(), portions: [], bests }
 }
 
 export function portion(order: OrderState) {
@@ -25,15 +29,16 @@ export function orderResult(shift: Shift) {
 
 export function resolveResult(shift: Shift, action: 'retry' | 'settle'): Shift {
   const result = orderResult(shift)
-  if (!result) return shift
+  if (!result) {
+    if (action !== 'retry' || shift.frame.order.phase !== 'running') return shift
+    return { ...shift, frame: readyFrame() }
+  }
 
   // A retry can set a personal best, but only Next or Finish banks a portion.
   const bests = [...shift.bests]
   bests[shift.portions.length] = result.best
   const portions = action === 'settle' ? [...shift.portions, result.grams] : shift.portions
-  const frame = portions.length === campaign.length
-    ? shift.frame
-    : { order: readyOrder(), accumulator: 0 }
+  const frame = portions.length === campaign.length ? shift.frame : readyFrame()
   return { frame, portions, bests }
 }
 

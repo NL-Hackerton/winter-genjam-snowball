@@ -61,3 +61,19 @@ test('retry discards the pending portion and the receipt sums only the three dis
   expect(resolveResult(shift, 'retry')).toBe(shift)
   expect(startShift(shift.bests).portions).toEqual([])
 })
+
+test('a flight retry clears the whole attempt while preserving the route, portions and bests', () => {
+  const ready = resolveResult(finish(startShift(), 42), 'settle')
+  const flying: Shift = {
+    ...ready,
+    frame: {
+      accumulator: 960,
+      order: {
+        phase: 'running', tick: 1640, distance: 5466, y: 405, vy: -180, grams: 74,
+        claimedDrifts: ['drift-6-1'], recovery: { grams: 25 }, hit: true, nextHitTick: 1684,
+      },
+    },
+  }
+  expect(resolveResult(flying, 'settle')).toBe(flying)
+  expect(resolveResult(flying, 'retry')).toStrictEqual(ready)
+})

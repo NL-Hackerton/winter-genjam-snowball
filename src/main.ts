@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
-import { showResults, type ResultAction } from './results'
+import { bindControls, type Point } from './controls'
+import { showMenu, type MenuAction } from './results'
 import { resolveResult, startShift } from './sim/campaign'
 import { CEILING_Y, FLOOR_Y, START_G, START_Y } from './sim/constants'
 import { advanceFrame, radius } from './sim/order'
@@ -18,11 +19,12 @@ const stripeSpacing = 40
 
 class Flight extends Phaser.Scene {
   private shift = startShift()
-  private results?: ReturnType<typeof showResults>
+  private menu?: ReturnType<typeof showMenu>
   private panel?: ReturnType<typeof setupTuning>
-  private pressed = false
-  private space?: Phaser.Input.Keyboard.Key
-  private pointer?: Phaser.Input.Pointer
+  private controls!: ReturnType<typeof bindControls>
+  private resumedAt?: number
+  private retryButton!: Phaser.GameObjects.Text
+  private pauseButton!: Phaser.GameObjects.Text
   private ball!: Phaser.GameObjects.Graphics
   private track!: Phaser.GameObjects.Graphics
   private regions!: Phaser.GameObjects.Graphics
@@ -66,50 +68,94 @@ class Flight extends Phaser.Scene {
 
     if (tuningMode) {
       this.panel = setupTuning(this.game.canvas, () => {
+        this.closeMenu()
         this.shift = startShift()
         this.drawReady()
       })
     }
-    this.space = this.input.keyboard?.addKey('SPACE')
-    this.space?.on(Phaser.Input.Keyboard.Events.DOWN, () => {
-      if (this.results) this.choose(this.results.primary)
-      else this.pressed = true
-    })
-    this.input.keyboard?.addKey('R').on(Phaser.Input.Keyboard.Events.DOWN, () => {
-      if (this.results?.primary === 'settle') this.choose('retry')
-    })
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      if (!pointer.primaryDown) return
-      if (this.results) {
-        const action = this.results.actionAt(pointer)
-        if (action) this.choose(action)
-        return
-      }
-      // The second click of a double-click on Next must not launch the next order.
-      if (this.shift.frame.order.phase === 'ready' && pointer.event instanceof MouseEvent
-        && pointer.event.detail > 1) return
-      if (this.panel) this.game.canvas.focus()
-      this.pointer = pointer
-      this.pressed = true
+    const button = (x: number, label: string) => this.add.text(x, CEILING_Y / 2, label, {
+      font: 'bold 18px monospace', color: '#291632', backgroundColor: '#FFB66B',
+      padding: { x: 14, y: 12 },
+    }).setOrigin(0.5)
+    this.retryButton = button(80, 'Retry [R]')
+    this.pauseButton = button(width - 90, 'Pause [Esc]')
+    this.controls = bindControls(this, {
+      press: point => this.press(point),
+      pause: () => this.pause(),
+      shortcut: code => {
+        if (code === 'Escape') {
+          if (this.menu?.primary === 'resume') this.choose('resume')
+          else this.pause()
+        } else if (code === 'KeyR' && this.menu?.primary !== 'again'
+          && this.shift.frame.order.phase !== 'ready') {
+          this.choose('retry')
+        } else if (code === 'KeyT' && this.menu?.primary === 'resume') {
+          this.choose('title')
+        }
+      },
     })
     this.drawReady()
   }
 
-  private choose(action: ResultAction) {
-    this.results?.destroy()
-    this.results = undefined
+  private press(point?: Point) {
+    if (this.menu) {
+      const action = point ? this.menu.actionAt(point) : this.menu.primary
+      if (action) this.choose(action)
+      return false
+    }
+    if (point && this.pauseButton.visible && this.pauseButton.getBounds().contains(point.x, point.y)) {
+      this.pause()
+      return false
+    }
+    if (point && this.retryButton.visible && this.retryButton.getBounds().contains(point.x, point.y)) {
+      this.choose('retry')
+      return false
+    }
+    return true
+  }
+
+  private pause() {
+    this.controls.clear()
+    this.shift.frame.accumulator = 0
+    if (this.menu || this.shift.frame.order.phase !== 'running') return
+    this.retryButton.setVisible(false)
+    this.pauseButton.setVisible(false)
+    this.menu = showMenu(this, this.shift, 'pause')
+  }
+
+  private closeMenu() {
+    this.controls.clear()
+    this.menu?.destroy()
+    this.menu = undefined
+  }
+
+  private choose(action: MenuAction) {
+    this.closeMenu()
+    if (action === 'resume') {
+      this.retryButton.setVisible(true)
+      this.pauseButton.setVisible(true)
+      this.resumedAt = performance.now()
+      return
+    }
+    if (action === 'title') {
+      this.menu = showMenu(this, this.shift, 'title')
+      return
+    }
+    this.panel?.retry()
     this.shift = action === 'again' ? startShift(this.shift.bests) : resolveResult(this.shift, action)
     if (this.shift.portions.length === campaign.length) {
       this.label.setVisible(false)
-      this.results = showResults(this, this.shift)
+      this.menu = showMenu(this, this.shift, 'result')
     } else {
       this.drawReady()
     }
   }
 
   private drawReady() {
-    this.pressed = false
-    this.pointer = undefined
+    this.resumedAt = undefined
+    const { dataset } = this.game.canvas
+    dataset.seed = String(this.route.seed)
+    dataset.portions = JSON.stringify(this.shift.portions)
     this.label.setVisible(true)
     this.heading.setText(this.route.name)
     this.regions.clear()
@@ -119,18 +165,17 @@ class Flight extends Phaser.Scene {
     this.drawOrder()
   }
 
-  update(_time: number, delta: number) {
+  update(time: number, delta: number) {
+    if (this.menu) return
     const { phase } = this.shift.frame.order
-    if (phase !== 'running' && !(phase === 'ready' && this.pressed)) return
+    if (phase !== 'running' && !(phase === 'ready' && this.controls.active)) return
 
-    this.shift.frame = advanceFrame(this.shift.frame, delta, () => {
-      // Keep a tap that began and ended between ticks for exactly one step.
-      // Phaser reuses the mouse pointer for presses on the tuning form.
-      const onCanvas = this.pointer?.primaryDown && this.pointer.downElement === this.game.canvas
-      const held = this.pressed || this.space?.isDown || onCanvas
-      this.pressed = false
-      return Boolean(held)
-    }, this.panel?.run, this.route)
+    // The first frame can span a suspended tab. Only count time since Resume.
+    if (this.resumedAt !== undefined) {
+      delta = Math.min(delta, Math.max(0, time - this.resumedAt))
+      this.resumedAt = undefined
+    }
+    this.shift.frame = advanceFrame(this.shift.frame, delta, this.controls.sample, this.panel?.run, this.route)
     this.drawOrder()
   }
 
@@ -138,6 +183,7 @@ class Flight extends Phaser.Scene {
     const { route } = this
     this.panel?.draw(this.shift.frame.order)
     const { phase, tick, distance, y, grams } = this.shift.frame.order
+    this.game.canvas.dataset.state = JSON.stringify(this.shift.frame.order)
     this.game.canvas.dataset.order = String(route.number)
     this.game.canvas.dataset.tick = String(tick)
     this.game.canvas.dataset.y = String(y)
@@ -153,9 +199,12 @@ class Flight extends Phaser.Scene {
     this.label.setText(`ORDER ${route.number}   /   ${kind} ${section + 1} OF ${count}`)
     this.heading.setVisible(phase === 'ready')
     this.prompt.setVisible(phase === 'ready')
+    this.retryButton.setVisible(phase === 'running')
+    this.pauseButton.setVisible(phase === 'running')
     if (phase === 'finished' || phase === 'melted') {
+      this.controls.clear()
       if (this.panel) this.heading.setVisible(true).setText(phase === 'finished' ? 'Finish' : 'Melted')
-      else this.results = showResults(this, this.shift)
+      else this.menu = showMenu(this, this.shift, 'result')
     }
   }
 }
@@ -171,6 +220,7 @@ new Phaser.Game({
   },
   backgroundColor: plum,
   fps: { smoothStep: false },
+  input: false, // Native Pointer Events provide capture and cancellation for mouse and touch.
   audio: { noAudio: true },
   scene: [Flight],
 })

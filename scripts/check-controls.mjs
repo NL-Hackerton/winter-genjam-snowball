@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict'
+
+const state = canvas => canvas.evaluate(c => JSON.parse(c.dataset.state))
+
+export async function checkControls(page, canvas) {
+  const { clock, keyboard, mouse } = page
+  const bounds = await canvas.boundingBox()
+  const finger = { x: bounds.x + 480, y: bounds.y + 270, id: 1 }
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const ready = await state(canvas)
+  const retry = async () => {
+    await keyboard.press('r')
+    await clock.fastForward(50)
+    assert.deepEqual(await state(canvas), ready)
+  }
+
+  await mouse.move(finger.x, finger.y)
+  const devices = [
+    [() => keyboard.down('Space'), () => keyboard.up('Space')],
+    [() => mouse.down(), () => mouse.up()],
+    [() => touch('touchStart', finger), () => touch('touchEnd')],
+  ]
+  let reference
+  for (const [down, up] of devices) {
+    const states = []
+    for (const duration of [150, 250, 100, 400]) {
+      if (states.length % 2 === 0) await down()
+      else await up()
+      await clock.fastForward(duration)
+      states.push(await state(canvas))
+    }
+    assert.equal(states.at(-1).tick, 54)
+    reference ??= states
+    assert.deepEqual(states, reference)
+    await retry()
+
+    await down()
+    await up()
+    await clock.fastForward(100)
+    const tap = await state(canvas)
+    assert.equal(tap.tick, 6)
+    assert.ok(Math.abs(tap.grams - (100 - (6 * 0.65 + 2.4) / 60)) < 1e-9)
+    await retry()
+  }
+
+  await touch('touchStart', finger)
+  await touch('touchCancel')
+  await clock.fastForward(100)
+  assert.deepEqual(await state(canvas), ready)
+  await touch('touchStart', finger)
+  await clock.fastForward(150)
+  const second = { x: bounds.x + 870, y: bounds.y + 30, id: 2 }
+  await touch('touchStart', finger, second)
+  await touch('touchCancel')
+  await clock.fastForward(250)
+  assert.deepEqual(await state(canvas), reference[1])
+  await retry()
+
+  // Mouse capture keeps the hold outside the iframe and delivers the release there.
+  await mouse.down()
+  await mouse.move(1100, 270)
+  await clock.fastForward(150)
+  assert.deepEqual(await state(canvas), reference[0])
+  await mouse.up()
+  await clock.fastForward(250)
+  assert.deepEqual(await state(canvas), reference[1])
+  await retry()
+
+  await keyboard.down('Space')
+  await clock.fastForward(150)
+  await mouse.click(1100, 270)
+  assert.match(await canvas.getAttribute('aria-label'), /Paused.*Resume.*Retry.*Title/s)
+  await clock.fastForward(30000)
+  await canvas.focus()
+  await clock.fastForward(1000)
+  assert.deepEqual(await state(canvas), reference[0])
+  await canvas.click({ position: { x: 480, y: 272 } })
+  await keyboard.down('Space') // Auto-repeat from the old hold must not re-engage thrust.
+  await clock.fastForward(250)
+  assert.deepEqual(await state(canvas), reference[1])
+  await keyboard.up('Space')
+
+  // Discard even a partial tick, and consume Space while the Resume button is focused.
+  await clock.fastForward(15)
+  await keyboard.press('Escape')
+  await clock.fastForward(10000)
+  await keyboard.down('Space')
+  await clock.fastForward(10)
+  assert.deepEqual(await state(canvas), reference[1])
+  await clock.fastForward(90)
+  await keyboard.up('Space')
+  const resumed = await state(canvas)
+  assert.equal(resumed.tick, 30)
+  assert.ok(Math.abs(reference[1].grams - resumed.grams - 6 * 0.65 / 60) < 1e-9)
+  await canvas.tap({ position: { x: 870, y: 30 } })
+  assert.match(await canvas.getAttribute('aria-label'), /Paused/)
+  await canvas.tap({ position: { x: 384, y: 342 } })
+  await clock.fastForward(500)
+  assert.deepEqual(await state(canvas), ready)
+  // Retrying mid-hold releases capture. Only a fresh key tap can power the next flight.
+  await touch('touchStart', finger)
+  await clock.fastForward(150)
+  await retry()
+  await keyboard.press('Space')
+  await clock.fastForward(100)
+  assert.ok(Math.abs((await state(canvas)).grams - (100 - (6 * 0.65 + 2.4) / 60)) < 1e-9)
+  await touch('touchEnd')
+  await keyboard.press('Escape')
+  await canvas.tap({ position: { x: 576, y: 342 } })
+  assert.match(await canvas.getAttribute('aria-label'), /Start/)
+  await keyboard.down('Space')
+  await clock.fastForward(500)
+  assert.deepEqual(await state(canvas), ready)
+  await keyboard.up('Space')
+  await cdp.detach()
+  console.log('Space, mouse and touch matched through 54 ticks. Tap, capture, cancel, blur and resume passed.')
+}
+
+export async function checkRestarts(page, canvas) {
+  const { clock, keyboard } = page
+  const snapshot = () => canvas.evaluate(c => ({
+    order: Number(c.dataset.order), seed: Number(c.dataset.seed), portions: JSON.parse(c.dataset.portions),
+    state: JSON.parse(c.dataset.state), menu: c.getAttribute('aria-label'),
+  }))
+  const ready = await snapshot()
+  assert.equal(ready.order, 3)
+  assert.equal(ready.seed, 2026)
+  assert.deepEqual(ready.portions, [42, 0])
+  assert.equal(ready.state.phase, 'ready')
+  const clip = await canvas.boundingBox()
+  const image = await page.screenshot({ clip })
+  for (const phase of ['running', 'melted']) {
+    const times = []
+    for (let i = 0; i < 10; i++) {
+      // Three puffs reach the first Banquet drift and leave the ball packing in the draft.
+      for (let puff = 0; puff < 3; puff++) {
+        await keyboard.down('Space')
+        await clock.fastForward(500)
+        await keyboard.up('Space')
+        await clock.fastForward(3500)
+      }
+      const packing = await state(canvas)
+      assert.ok(packing.recovery?.grams > 0)
+      assert.deepEqual(packing.claimedDrifts, ['split-3-3'])
+      await keyboard.down('Space')
+      if (phase === 'melted') {
+        await clock.fastForward(45000)
+        assert.match(await canvas.getAttribute('aria-label'), /Melted.*Retry/s)
+      }
+      assert.equal((await state(canvas)).phase, phase)
+
+      // Use live frames and Node's monotonic clock for latency, including input dispatch
+      // and two animation frames so the ready canvas has had a chance to paint.
+      await clock.resume()
+      const start = performance.now()
+      if (i % 2 === 0) await keyboard.press('r')
+      else await canvas.click({ position: phase === 'running' ? { x: 80, y: 30 } : { x: 354, y: 342 } })
+      await canvas.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+      const ms = performance.now() - start
+      assert.ok(ms < 500, `${phase} retry ${i + 1} took ${ms} ms`)
+      times.push(ms.toFixed(1))
+      assert.deepEqual(await snapshot(), ready)
+      assert.ok(image.equals(await page.screenshot({ clip })), 'Ready canvas changed on retry')
+      await clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)))
+      await keyboard.down('Space')
+      await clock.fastForward(100)
+      assert.deepEqual(await snapshot(), ready)
+      await keyboard.up('Space')
+    }
+    console.log(`${phase} → Banquet ready (ms): ${times.join(', ')}`)
+  }
+}

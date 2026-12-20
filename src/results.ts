@@ -1,10 +1,11 @@
 import type Phaser from 'phaser'
+import type { Point } from './controls'
 import { orderResult, receipt, type Shift } from './sim/campaign'
 import { campaign } from './sim/routes'
 
-export type ResultAction = 'retry' | 'settle' | 'again'
+export type MenuAction = 'retry' | 'settle' | 'again' | 'resume' | 'title'
 
-export function showResults(scene: Phaser.Scene, shift: Shift) {
+export function showMenu(scene: Phaser.Scene, shift: Shift, screen: 'result' | 'pause' | 'title') {
   const bill = receipt(shift)
   const result = orderResult(shift)
   const x = scene.scale.width / 2
@@ -24,7 +25,20 @@ export function showResults(scene: Phaser.Scene, shift: Shift) {
 
   let retry: Phaser.GameObjects.Text | undefined
   let primary: Phaser.GameObjects.Text
-  if (bill) {
+  let title: Phaser.GameObjects.Text | undefined
+  let action: MenuAction
+  if (screen === 'pause') {
+    heading.setText('Paused')
+    primary = button(x, 272, 'Resume [Space]', '#62EAD6')
+    retry = button(x - 96, 342, 'Retry [R]', '#FFB66B')
+    title = button(x + 96, 342, 'Title [T]', '#FFB66B')
+    action = 'resume'
+  } else if (screen === 'title') {
+    heading.setText('A Snowball in Hell')
+    primary = button(x, 316, 'Start [Space]', '#62EAD6')
+    action = 'again'
+  } else if (bill) {
+    action = 'again'
     const row = (name: string, portion: string, best: string) =>
       name.padEnd(15) + portion.padStart(7) + best.padStart(9)
     heading.setText(`Shift receipt · ${bill.won ? 'WIN' : 'LOSS'}`)
@@ -36,6 +50,7 @@ export function showResults(scene: Phaser.Scene, shift: Shift) {
     ])
     primary = button(x, 415, 'Play Again [Space]', '#62EAD6')
   } else if (result) {
+    action = 'settle'
     heading.setText(`${result.grams ? 'Served' : 'Melted'} · ${result.grams} g`)
     details.setText(`${campaign[shift.portions.length].name}   /   Best ${result.best} g`)
     retry = button(x - 126, 342, 'Retry [R]', '#FFB66B')
@@ -45,18 +60,19 @@ export function showResults(scene: Phaser.Scene, shift: Shift) {
   }
 
   const canvas = scene.game.canvas
-  canvas.setAttribute('aria-label', [heading.text, details.text, retry?.text, primary.text]
-    .filter(Boolean).join('\n'))
-  const action: ResultAction = bill ? 'again' : 'settle'
+  const buttons = title ? [primary, retry, title] : [retry, primary]
+  canvas.setAttribute('aria-label', [heading, details, ...buttons]
+    .map(object => object?.text).filter(Boolean).join('\n'))
   return {
     primary: action,
-    actionAt({ x, y }: Phaser.Input.Pointer): ResultAction | undefined {
+    actionAt({ x, y }: Point): MenuAction | undefined {
+      if (title?.getBounds().contains(x, y)) return 'title'
       if (retry?.getBounds().contains(x, y)) return 'retry'
       if (primary.getBounds().contains(x, y)) return action
     },
     destroy() {
       canvas.removeAttribute('aria-label')
-      for (const object of [paper, heading, details, retry, primary]) object?.destroy()
+      for (const object of [paper, heading, details, ...buttons]) object?.destroy()
     },
   }
 }

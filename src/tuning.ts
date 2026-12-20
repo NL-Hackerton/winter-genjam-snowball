@@ -14,8 +14,7 @@ export function setupTuning(canvas: HTMLCanvasElement, restart: () => void) {
   let run = recordFlight()
 
   for (const key of keys) field(key).defaultValue = String(DEFAULT_TUNING[key])
-  canvas.tabIndex = -1
-  // Keep Space on a focused form control out of Phaser's window listener.
+  // Keep Space on a focused form control out of the game's window listener.
   form.onkeydown = event => event.stopPropagation()
   form.onsubmit = event => {
     event.preventDefault()
@@ -42,6 +41,7 @@ export function setupTuning(canvas: HTMLCanvasElement, restart: () => void) {
 
   return {
     get run() { return run },
+    retry() { run = recordFlight(run.tuning) },
     draw(state: OrderState) {
       height.value = `${state.y.toFixed(2)} px`
       velocity.value = `${state.vy.toFixed(2)} px/s`

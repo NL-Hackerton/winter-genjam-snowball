@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkControls, checkRestarts } from './check-controls.mjs'
 
 const server = await preview({
   base: '/itch/uploads/snowball/',
@@ -14,7 +15,7 @@ try {
     args: process.env.CHROMIUM_SINGLE_PROCESS ? ['--single-process'] : [],
   })
   try {
-    const page = await browser.newPage()
+    const page = await browser.newPage({ hasTouch: true })
     const url = server.resolvedUrls.local[0]
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
@@ -96,6 +97,7 @@ try {
     assert.match(await result(), /Melted · 0 g/)
     await canvas.click({ position: { x: 354, y: 342 } })
     await checkReady(1)
+    await checkControls(page, canvas)
     await flyTrace('diner-recovery')
     assert.match(await result(), /Served · 62 g/)
     await page.keyboard.press('r')
@@ -110,6 +112,7 @@ try {
     assert.match(await result(), /Melted · 0 g/)
     await page.keyboard.press('Space')
     await checkReady(3)
+    await checkRestarts(page, canvas)
     await flyTrace('banquet-low', 2406, false)
     assert.match(await result(), /Served · 56 g.*Finish/s)
     await advance()
