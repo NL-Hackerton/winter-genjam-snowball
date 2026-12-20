@@ -15,6 +15,8 @@ Both [flat flight bots](docs/PLAN.md#m1-prototype) passed with the original tuni
 
 The [title screen](docs/issues/4.3.md) opens with the [itch page text](docs/itch.md). Tap Start or press Space to open the Diner, then press again to launch. M toggles sound, G toggles the ghost and F toggles fullscreen on the title where available. After all three orders, choose Night Shift with N or tap its button. The [issue #16 session](https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293fa-c264-7390-b220-a4c60f814804) covers the title and [nested iframe checks](scripts/check-title.mjs).
 
+The [PR #20 review and fix](https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29404-2611-7661-aa05-1c3395db39bc) added [preference storage](src/preferences.ts). Sound and ghost settings survive reloads when the iframe allows local storage. If storage is blocked, they last until reload.
+
 Run `npm test -- src/sim/routes.test.ts --silent=false` to reproduce the [M2 route checks](docs/PLAN.md#m2-core-loop), including the [Diner recovery](docs/traces/diner-recovery.json) and both Banquet finishes ([low](docs/traces/banquet-low.json), [high](docs/traces/banquet-high.json)). Each saved route trace includes the practiced bot’s height targets and one input per tick.
 
 Only Next and Finish [settle an order](docs/issues/2.4.md). Run `npm run test:browser` to replay the three orders and verify that the receipt totals 98 g even after a retry and double-clicks.

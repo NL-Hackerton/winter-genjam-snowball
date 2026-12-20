@@ -9,6 +9,7 @@ import { createSink } from './audio/synth'
 import { bindControls, type Point } from './controls'
 import { readCampaignGhost, saveCampaignGhost } from './ghostStorage'
 import { readNightBest, saveNightBest } from './nightStorage'
+import { readPreference, savePreference } from './preferences'
 import { showMenu, showTitle, type MenuAction, type Screen } from './results'
 import { receipt, resolveResult, startShift } from './sim/campaign'
 import { HIT_STOP_MS, MAX_FRAME_MS, PAUSE_GAP_MS, RESULT_GUARD_MS, SERVE_MS } from './sim/constants'
@@ -26,7 +27,7 @@ class Flight extends Phaser.Scene {
   private campaignGhosts = campaign.map(route => tuningMode ? undefined : readCampaignGhost(route))
   private shift = startShift(this.campaignGhosts.map(ghost => ghost?.served ?? 0))
   private replay?: ReturnType<typeof recordGhost>
-  private showGhost = true
+  private showGhost = readPreference('showGhost')
   private night?: NightShift
   private nightBest = tuningMode ? undefined : readNightBest()
   private menu?: ReturnType<typeof showMenu>
@@ -41,7 +42,7 @@ class Flight extends Phaser.Scene {
   private bars = campaign.map(route => backBar(route.number))
   private bar = this.bars[0]
   private effects?: FlightEffects
-  private audio = new Soundtrack(createSink())
+  private audio = new Soundtrack(createSink(), readPreference('muted'))
 
   private get route() {
     return tuningMode ? flat : this.night?.route ?? campaign[this.shift.portions.length]
@@ -161,6 +162,7 @@ class Flight extends Phaser.Scene {
 
   private toggleMute() {
     this.audio.toggleMute()
+    savePreference('muted', this.audio.muted)
     if (this.menu) this.openMenu(this.menu.screen)
     else this.drawOrder()
   }
@@ -171,6 +173,7 @@ class Flight extends Phaser.Scene {
 
   private toggleGhost() {
     this.showGhost = !this.showGhost
+    savePreference('showGhost', this.showGhost)
     if (this.menu) this.openMenu(this.menu.screen)
     else this.drawOrder()
   }

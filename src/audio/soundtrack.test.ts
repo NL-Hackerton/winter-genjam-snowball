@@ -46,8 +46,9 @@ beforeEach(() => {
 })
 afterAll(() => vi.unstubAllGlobals())
 
-test('muting as the first gesture does not start a loop or queue a bell', () => {
-  audio.toggleMute()
+test.each([false, true])('no loop or queued bell on the first muted gesture (saved mute %s)', savedMute => {
+  if (savedMute) audio = new Soundtrack(sink, true)
+  else audio.toggleMute()
   audio.gesture()
   audio.tick(true, readyOrder(), running)
   expect(active.size).toBe(0)
