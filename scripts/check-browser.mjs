@@ -5,6 +5,7 @@ import { preview } from 'vite'
 import { checkAudio, observeAudio } from './check-audio.mjs'
 import { checkControls, checkRestarts } from './check-controls.mjs'
 import { advanceActive, checkImpact } from './check-impact.mjs'
+import { checkNight } from './check-night.mjs'
 
 // Check the composited frame, including anything that might obscure the ball.
 // The Diner rim is less than a pixel wide, so allow antialiasing at both edges.
@@ -172,8 +173,11 @@ try {
     await reachBanquet()
     await checkRestarts(page, canvas)
     // Reproduce the original 3.1 captures and tick timings without particles or hit-stop.
-    await page.setContent(`<iframe width="960" height="540" src="${url}?effects=off"></iframe>`)
-    await canvas.waitFor({ timeout: 10000 })
+    const reload = async () => {
+      await page.setContent(`<iframe width="960" height="540" src="${url}?effects=off"></iframe>`)
+      await canvas.waitFor({ timeout: 10000 })
+    }
+    await reload()
     await checkReady(1)
     await flyTrace('diner-recovery', { captureTick: 807 })
     assert.match(await result(), /Served · 62 g/)
@@ -192,11 +196,25 @@ try {
     assert.deepEqual((await result()).replace(/ +/g, ' ').split('\n'), [
       'Shift receipt · WIN', 'ORDER SERVED BEST',
       'The Diner 42 g 62 g', 'The Foundry 0 g 0 g', 'The Banquet 56 g 56 g',
-      '', 'TOTAL 98 g 2 of 3 served', 'Play Again [Space]',
+      '', 'TOTAL 98 g 2 of 3 served', 'Play Again [Space]', 'Night Shift [N]', 'Title [T]',
     ])
     await capture('win')
     await page.keyboard.press('Space')
     await checkReady(1)
+    const openTitle = async () => {
+      await canvas.click()
+      await page.clock.fastForward(100)
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('t')
+    }
+    await openTitle()
+    assert.match(await result(), /Start.*Night Shift/s)
+    // Start with a locked profile so the earlier win cannot mask a missing loss unlock.
+    await canvas.evaluate(() => localStorage.clear())
+    await reload()
+    await openTitle()
+    assert.doesNotMatch(await result(), /Night Shift/)
+    await page.keyboard.press('Space')
     for (let order = 1; order <= 3; order++) {
       await canvas.click()
       await page.clock.fastForward(45000)
@@ -204,10 +222,11 @@ try {
       await page.keyboard.press('Space')
       await page.clock.runFor(50)
     }
-    assert.match(await result(), /Shift receipt · LOSS.*TOTAL 0 g 0 of 3 served/s)
+    assert.match(await result(), /Shift receipt · LOSS.*TOTAL 0 g 0 of 3 served.*Night Shift/s)
     await capture('loss')
     console.log('Retry and double activation verified, 42 + 0 + 56 = 98 g WIN, 0 g LOSS')
     console.log('Seven 960×540 views saved to docs/captures/3.1/')
+    await checkNight(page, canvas, reload)
 
     await page.setContent(`<iframe width="960" height="540" src="${url}?tune"></iframe>`)
     await canvas.waitFor({ timeout: 10000 })

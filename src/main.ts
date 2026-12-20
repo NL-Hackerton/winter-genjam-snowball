@@ -7,9 +7,11 @@ import { headline, plum } from './art/ink'
 import { Soundtrack } from './audio/soundtrack'
 import { createSink } from './audio/synth'
 import { bindControls, type Point } from './controls'
+import { readNightBest, saveNightBest } from './nightStorage'
 import { showMenu, type MenuAction, type Screen } from './results'
 import { receipt, resolveResult, startShift } from './sim/campaign'
 import { HIT_STOP_MS } from './sim/constants'
+import { bestNight, finishNightLeg, nextNightLeg, practiceLast, startNight, type NightShift } from './sim/night'
 import { advanceFrame } from './sim/order'
 import { campaign, flat } from './sim/routes'
 import { setupTuning } from './tuning'
@@ -20,6 +22,8 @@ if (tuningMode) document.querySelector<HTMLFormElement>('#tuning')!.hidden = fal
 
 class Flight extends Phaser.Scene {
   private shift = startShift()
+  private night?: NightShift
+  private nightBest = tuningMode ? undefined : readNightBest()
   private menu?: ReturnType<typeof showMenu>
   private panel?: ReturnType<typeof setupTuning>
   private controls!: ReturnType<typeof bindControls>
@@ -30,7 +34,11 @@ class Flight extends Phaser.Scene {
   private audio = new Soundtrack(createSink())
 
   private get route() {
-    return tuningMode ? flat : campaign[this.shift.portions.length]
+    return tuningMode ? flat : this.night?.route ?? campaign[this.shift.portions.length]
+  }
+
+  private get activeShift() {
+    return this.night ?? this.shift
   }
 
   create() {
@@ -62,11 +70,13 @@ class Flight extends Phaser.Scene {
         if (code === 'Escape') {
           if (this.menu?.primary === 'resume') this.choose('resume')
           else this.pause()
-        } else if (code === 'KeyR' && this.menu?.primary !== 'again'
-          && this.shift.frame.order.phase !== 'ready') {
+        } else if (code === 'KeyR' && (this.menu ? this.menu.offers('retry')
+          : this.activeShift.frame.order.phase !== 'ready')) {
           this.choose('retry')
-        } else if (code === 'KeyT' && this.menu?.primary === 'resume') {
+        } else if (code === 'KeyT' && this.menu?.offers('title')) {
           this.choose('title')
+        } else if (code === 'KeyN' && this.menu?.offers('night')) {
+          this.choose('night')
         }
       },
     })
@@ -84,7 +94,7 @@ class Flight extends Phaser.Scene {
       if (action) this.choose(action)
       return false
     }
-    if (point && this.shift.frame.order.phase === 'running') {
+    if (point && this.activeShift.frame.order.phase === 'running') {
       if (contains(pause, point)) {
         this.pause()
         return false
@@ -99,8 +109,8 @@ class Flight extends Phaser.Scene {
 
   private pause() {
     this.controls.clear()
-    this.shift.frame.accumulator = 0
-    if (this.menu || this.shift.frame.order.phase !== 'running') return
+    this.activeShift.frame.accumulator = 0
+    if (this.menu || this.activeShift.frame.order.phase !== 'running') return
     this.audio.stopPulse()
     this.openMenu('pause')
   }
@@ -120,7 +130,7 @@ class Flight extends Phaser.Scene {
     const c = this.surface.context
     if (screen === 'pause' || (screen === 'result' && this.effects?.steam)) this.drawWorld()
     else c.drawImage(this.bar, 0, 0)
-    this.menu = showMenu(c, this.shift, screen)
+    this.menu = showMenu(c, this.shift, screen, this.nightBest, this.night)
     this.game.canvas.setAttribute('aria-label', this.menu.description)
     this.refresh()
   }
@@ -139,14 +149,28 @@ class Flight extends Phaser.Scene {
       return
     }
     if (action === 'title') {
+      this.night = undefined
+      this.shift = startShift(this.shift.bests)
       this.openMenu('title')
       return
     }
     this.panel?.retry()
     if (action === 'retry') this.audio.retry()
+    if (action === 'night') {
+      this.night = startNight(crypto.getRandomValues(new Uint32Array(1))[0])
+      return this.drawReady()
+    }
+    if (this.night) {
+      this.night = action === 'retry' ? practiceLast(this.night) : nextNightLeg(this.night)
+      return this.drawReady()
+    }
     this.shift = action === 'again' ? startShift(this.shift.bests) : resolveResult(this.shift, action)
     const bill = receipt(this.shift)
     if (bill) {
+      if (!this.nightBest) {
+        this.nightBest = { served: 0, total: 0 }
+        saveNightBest(this.nightBest)
+      }
       this.audio.receipt(bill.won)
       this.effects = undefined
       this.openMenu('result')
@@ -160,12 +184,14 @@ class Flight extends Phaser.Scene {
     this.resumedAt = undefined
     const { dataset } = this.game.canvas
     dataset.seed = String(this.route.seed)
-    dataset.portions = JSON.stringify(this.shift.portions)
+    dataset.portions = JSON.stringify(this.night ? [] : this.shift.portions)
+    dataset.mode = this.night?.status ?? 'campaign'
     this.drawOrder()
   }
 
   update(time: number, delta: number) {
-    const { phase } = this.shift.frame.order
+    const active = this.activeShift
+    const { phase } = active.frame.order
     if (phase === 'melted' || phase === 'finished') {
       // Results are actionable immediately while the last steam dissipates.
       if (this.effects?.steam) {
@@ -183,8 +209,8 @@ class Flight extends Phaser.Scene {
     }
     this.effects?.advance(delta)
     const run = this.panel?.run
-    let previous = this.shift.frame.order
-    this.shift.frame = advanceFrame(this.shift.frame, delta, this.controls.sample, {
+    let previous = active.frame.order
+    active.frame = advanceFrame(active.frame, delta, this.controls.sample, {
       tuning: run?.tuning,
       hitStopMs: this.effects && HIT_STOP_MS,
       onTick: (held, state, remainingMs) => {
@@ -194,12 +220,25 @@ class Flight extends Phaser.Scene {
         this.effects?.emit(held, state, remainingMs)
       },
     }, this.route)
+    if (this.night && (active.frame.order.phase === 'finished' || active.frame.order.phase === 'melted')) {
+      this.night = finishNightLeg(this.night)
+      this.game.canvas.dataset.mode = this.night.status
+      if (this.night.status === 'caught') {
+        const best = bestNight(this.nightBest!, this.night.score)
+        if (best !== this.nightBest) {
+          this.nightBest = best
+          saveNightBest(best)
+        }
+      } else {
+        this.audio.receipt(false)
+      }
+    }
     this.drawOrder()
   }
 
   private drawWorld() {
     const c = this.surface.context
-    const state = this.shift.frame.order
+    const state = this.activeShift.frame.order
     const offset = this.effects?.shake
     c.save()
     if (offset && (offset.x || offset.y)) {
@@ -215,7 +254,7 @@ class Flight extends Phaser.Scene {
 
   private drawOrder() {
     const { route } = this
-    const state = this.shift.frame.order
+    const state = this.activeShift.frame.order
     this.panel?.draw(state)
     const { phase, tick, y, grams } = state
     const { dataset } = this.game.canvas
@@ -231,9 +270,9 @@ class Flight extends Phaser.Scene {
       if (!this.panel) return this.openMenu('result')
     }
     this.drawWorld()
-    if (phase === 'running') hud(c, route, state)
+    if (phase === 'running') hud(c, route, state, this.night)
     else if (phase === 'ready') {
-      ready(c, route)
+      ready(c, route, this.night)
       if (!this.panel) {
         if (route.number === 3) customer(c, route.number, 795, 229, 0.98)
         else customer(c, route.number, 795, 293, 1.1)

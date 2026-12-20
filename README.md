@@ -24,3 +24,5 @@ The [M3 soda fountain and HUD](docs/PLAN.md#m3-juice-and-audio) use code-drawn s
 The same check captures [thrust, packing and impact](docs/issues/3.2.md#visual-review) and replays a two-hit Diner flight with and without effects. Append `?effects=off` to skip particles, hit-stop and shake when comparing runs by active tick.
 
 The first game input unlocks the [ZzFX cues and ZzFXM loop](docs/issues/3.3.md). Press M or tap the speaker to mute both. To hear the same track continue on the title, press Escape during flight and choose Title. Run `npm test -- src/audio` for the cue checks and `npm run test:browser` for [unlock, looping and mute](scripts/check-audio.mjs).
+
+Finish all three orders to unlock [Night Shift](docs/issues/4.1.md) on the receipt and title. Each catch banks the rounded serving and carries at least 60 g into the next leg. Retry ends the streak and starts practice on the same route. Run `npm test -- src/sim/night.test.ts --silent=false` to reproduce the [M4](docs/PLAN.md#m4-ship) shuffle and 100-catch checks.

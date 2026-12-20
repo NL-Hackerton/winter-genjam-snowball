@@ -20,10 +20,10 @@ export interface OrderState {
   impact?: { x: number, y: number }
 }
 
-export function readyOrder(): OrderState {
+export function readyOrder(grams = START_G): OrderState {
   return {
     phase: 'ready', tick: 0, distance: 0, y: START_Y, vy: START_VY,
-    grams: START_G, nextHitTick: 0, hit: false,
+    grams, nextHitTick: 0, hit: false,
   }
 }
 

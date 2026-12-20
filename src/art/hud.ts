@@ -1,5 +1,6 @@
 import type { Point } from '../controls'
 import { START_G } from '../sim/constants'
+import type { NightShift } from '../sim/night'
 import { radius, type OrderState } from '../sim/order'
 import type { Route } from '../sim/routes'
 import { ballX } from './fountain'
@@ -39,7 +40,8 @@ export function button(c: Pen, b: Button, color: string, size = 12) {
   box(c, left - 3, top - 3, width + 6, height + 9, plum, 12)
   box(c, left, top, width, height, color, 9)
   box(c, left + 6, top + 3, width - 12, 2, cream + '88', 1)
-  label(c, text, x, y + 1, size, plum)
+  const lines = text.split('\n')
+  lines.forEach((line, i) => label(c, line, x, y + 1 + (i - (lines.length - 1) / 2) * (size + 5), size, plum))
 }
 
 export function snowMeter({ grams, y, recovery }: OrderState) {
@@ -106,11 +108,13 @@ function progress(route: Route, distance: number) {
   return { name: `Order ${route.number} · ${route.name}`, step: `${section}/${count}` }
 }
 
-export function hud(c: Pen, route: Route, state: OrderState) {
+export function hud(c: Pen, route: Route, state: OrderState, night?: NightShift) {
   const { name, step } = progress(route, state.distance)
-  button(c, retry, peach)
+  if (night?.status === 'ranked') button(c, { ...retry, text: 'End streak\n& practice' }, peach, 11)
+  else button(c, retry, peach)
   button(c, pause, peach)
-  label(c, name, 340, 25, 12, cream)
+  const title = night?.status === 'practice' ? 'Practice' : 'Night Shift'
+  label(c, night ? `${title} · ${route.number}` : name, 340, 25, 12, cream)
   label(c, step, 691, 25, 14, cream)
   for (const [i, section] of route.sections.entries()) {
     const x = 482 + i * 20
@@ -120,7 +124,7 @@ export function hud(c: Pen, route: Route, state: OrderState) {
   }
 }
 
-export function ready(c: Pen, route: Route) {
+export function ready(c: Pen, route: Route, night?: NightShift) {
   headline(c, 'A Snowball in Hell', 480, 24, 16)
   for (const side of [-1, 1]) {
     star(c, 480 + side * 192, 25, 11, peach)
@@ -130,13 +134,18 @@ export function ready(c: Pen, route: Route) {
   if (route.number === 3) c.translate(0, -42)
   const x = 448
   box(c, 245, 155, 406, 202, plum, 38)
-  box(c, x - 63, 176, 126, 30, fire, 15)
-  label(c, `Order ${route.number}`, x, 191, 14, cream)
+  const order = `Order ${route.number}`
+  const half = night ? 106 : 63
+  box(c, x - half, 176, half * 2, 30, fire, 15)
+  label(c, order, x, 191, 14, cream)
   for (const side of [-1, 1]) {
-    star(c, x + side * 91, 191, 12, peach)
-    star(c, x + side * 115, 191, 6, mint)
+    star(c, x + side * (half + 28), 191, 12, peach)
+    star(c, x + side * (half + 52), 191, 6, mint)
   }
-  headline(c, route.name, x, 253, route.name.length > 9 ? 28 : 34)
+  if (night) {
+    headline(c, night.status === 'practice' ? 'Practice' : route.name, x, 237, 26)
+    label(c, `Seed ${route.seed}`, x, 280, 14, peach)
+  } else headline(c, route.name, x, 253, route.name.length > 9 ? 28 : 34)
   label(c, 'Hold to lift · Release to coast', x, 317, 12, mint)
   c.restore()
 }
