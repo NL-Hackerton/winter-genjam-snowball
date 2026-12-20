@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { frames, untilResult } from './frames.mjs'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkAudio, observeAudio } from './check-audio.mjs'
@@ -9,6 +9,9 @@ import { checkGhost } from './check-ghost.mjs'
 import { advanceActive, checkImpact } from './check-impact.mjs'
 import { checkFrames, checkTitle } from './check-title.mjs'
 import { checkNight } from './check-night.mjs'
+import { checkItch, makeGif } from './check-itch.mjs'
+
+const captureItch = process.argv.includes('--capture-itch')
 
 // Check the composited frame, including anything that might obscure the ball.
 // The Diner rim is less than a pixel wide, so allow antialiasing at both edges.
@@ -120,18 +123,26 @@ try {
     }
     // Skip frames between changes of input, keeping each span at a whole
     // number of milliseconds so the game samples the same ticks.
-    const flyTrace = async (name, { changeAt, held, captureTick, effects }) => {
+    const flyTrace = async (name, { changeAt, held, captureTick, effects, recordGif }) => {
       const { inputs } = JSON.parse(await readFile(`docs/traces/${name}.json`, 'utf8'))
       if (changeAt !== undefined) inputs.fill(held, changeAt)
+      const movie = []
+      const clip = recordGif && await canvas.boundingBox()
       for (let i = 0; i < inputs.length;) {
         let end = i + 1
         while (end < inputs.length && inputs[end] === inputs[i]) end++
         if (i < captureTick && captureTick < end) end = captureTick
+        // The Diner trace puffs at 600, coasts after 618 and refills in draft two.
+        if (recordGif && i >= 600 && i < captureTick) end = Math.min(end, i + 3)
         if (inputs[i]) await page.keyboard.down('Space')
         else await page.keyboard.up('Space')
         const ms = (end - i) * 1000 / 60
         if (effects) await advanceActive(page, canvas, ms)
         else await frames(page.clock, ms)
+        if (recordGif && end >= 600 && end <= captureTick) {
+          assert.equal((await flight()).tick, end)
+          movie.push(await page.screenshot({ clip }))
+        }
         if (end === captureTick) {
           const state = await canvas.evaluate(c => JSON.parse(c.dataset.state))
           assert.equal(state.tick, end)
@@ -140,10 +151,15 @@ try {
             assert.ok(state.tick <= 1200 && state.grams > 100)
             const image = effects ? await capture('packing', '3.2') : await capture('diner-growth')
             await checkGrowth(page, image, state.y)
+            if (recordGif) {
+              makeGif(movie)
+              await writeFile('itch/diner-draft.png', image)
+            }
             console.log(`Diner draft two, tick ${end}, ${state.grams.toFixed(2)} g`)
           } else {
             assert.ok(state.distance >= 2200 && state.distance < 2800)
-            await capture('banquet-split')
+            const image = await capture('banquet-split')
+            if (captureItch) await writeFile('itch/banquet-split.png', image)
           }
         }
         i = end
@@ -183,7 +199,9 @@ try {
       order: c.dataset.order, seed: c.dataset.seed, state: JSON.parse(c.dataset.state),
       score: c.getAttribute('aria-label').split('\n')[0],
     }))
-    await flyTrace('diner-recovery', { changeAt: 2565, held: true, captureTick: 807, effects: true })
+    await flyTrace('diner-recovery', {
+      changeAt: 2565, held: true, captureTick: 807, effects: true, recordGif: captureItch,
+    })
     assert.equal(await canvas.getAttribute('data-hits'), '2')
     const withEffects = await serving()
     await page.keyboard.press('Space')
@@ -223,7 +241,8 @@ try {
       'The Diner 42 g 62 g', 'The Foundry 0 g 0 g', 'The Banquet 56 g 56 g',
       '', 'TOTAL 98 g 2 of 3 served', 'Play Again [Space]', 'Night Shift [N]', 'Title [T]',
     ])
-    await capture('win')
+    const receipt = await capture('win')
+    if (captureItch) await writeFile('itch/receipt.png', receipt)
     await page.keyboard.press('Space')
     await checkReady(1)
     const openTitle = async () => {
@@ -328,8 +347,9 @@ try {
     const reset = await flight()
     assert.ok(reset.tick > 0 && reset.y < 280)
     assert.ok(Math.abs(reset.grams - (100 - reset.tick * 3.05 / 60)) < 1e-9)
-    assert.deepEqual(errors, [])
     console.log(`?tune verified live readings, ${n}-tick JSON export and reset to defaults`)
+    await checkItch(page, url, captureItch)
+    assert.deepEqual(errors, [])
   } finally {
     await browser.close()
   }

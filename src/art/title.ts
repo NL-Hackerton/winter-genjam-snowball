@@ -25,7 +25,7 @@ const theme = [
 ]
 export const titleLines = ['A Snowball in Hell', theme.join(' ')]
 
-function plume(c: Pen, time: number) {
+export function plume(c: Pen, time: number) {
   c.save()
   c.translate(157, 226 + 10 * Math.sin(time * 3))
   // Loop the flakes independently of flight ticks and the course seed.
@@ -42,7 +42,7 @@ function plume(c: Pen, time: number) {
   c.restore()
 }
 
-export function titleArt(c: Pen, time: number) {
+export function titleSign(c: Pen, time: number) {
   // A two-tier soda fountain sign above the counter.
   box(c, 213, 77, 534, 116, plum, 58)
   box(c, 264, 109, 432, 151, plum, 68)
@@ -56,6 +56,10 @@ export function titleArt(c: Pen, time: number) {
     star(c, 480 + side * 274, 90, 13 + 4 * Math.sin(time * 3), cream)
     star(c, 480 + side * 296, 81, 7, peach)
   }
+}
+
+export function titleArt(c: Pen, time: number) {
+  titleSign(c, time)
   plume(c, time)
   customer(c, 1, 803, 313, 1.22, undefined, 0.15 * Math.sin(time * 5))
   box(c, 0, 414, 960, 126, plum)
