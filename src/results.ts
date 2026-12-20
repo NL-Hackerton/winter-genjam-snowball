@@ -5,6 +5,7 @@ import { setting, titleArt, titleLines } from './art/title'
 import type { Point } from './controls'
 import { orderResult, portion, receipt, type Shift } from './sim/campaign'
 import type { NightScore, NightShift } from './sim/night'
+import { snowLoss } from './sim/order'
 import { campaign } from './sim/routes'
 
 export type MenuAction = 'retry' | 'settle' | 'again' | 'resume' | 'title' | 'night'
@@ -127,10 +128,23 @@ export function showMenu(c: Pen, shift: Shift, screen: 'pause' | 'result', best?
         `${outcome} · ${result.grams} g`,
         `${route.name}   /   Best ${result.best} g`,
       ]
-      label(c, `${outcome} · ${Math.floor(result.grams * progress)} g`, 480, 208, 24, plum, true)
-      label(c, lines[1], 480, 268, 14, plum)
-      add('settle', result.last ? 'Finish [Space]' : 'Next [Space]', 574, 342, 242)
-      add('retry', 'Retry [R]', 354, 342, 166)
+      const next = result.last ? 'Finish' : 'Next'
+      label(c, `${outcome} · ${Math.floor(result.grams * progress)} g`, 480, 178, 24, plum, true)
+      label(c, lines[1], 480, 219, 14, plum)
+      const bank = `${next} banks ${result.kept} g`
+      lines.push(bank)
+      label(c, bank, 480, result.grams ? 270 : 286, 14, plum, true)
+      if (result.grams) {
+        add('settle', `${next} [Space]`, 574, 342, 242)
+        add('retry', 'Retry [R]', 354, 342, 166)
+      } else {
+        const { hits, heat, thrust, melt } = snowLoss(shift.frame)
+        const losses = `Heat x${hits} -${heat} g · Thrust -${thrust} g · Melt -${melt} g`
+        lines.push(losses)
+        label(c, losses, 480, 251, 11, plum)
+        add('retry', 'Retry [R]/[Space]', 369, 342, 222)
+        add('settle', `${next} [Enter]`, 599, 342, 206)
+      }
     } else {
       throw new Error('Expected an order result or receipt')
     }

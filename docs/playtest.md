@@ -24,3 +24,16 @@ The maintainer adds one row per session after [2.5](issues/2.5.md) and on retest
 | --- | --- | --- | ---: | ---: | --- |
 
 In [2.6](issues/2.6.md), cite the date and alias for each finding, then link the fix or explain the deferral in the issue notes. Keep bot measurements in the [plan](PLAN.md#verification-contract).
+
+## 2026-12-21 · Automated UX walkthrough
+
+A reviewing agent drove the production build from the title through all three orders, the receipt and Night Shift. It used real keyboard and mouse events and two scripted controllers making decisions every 0.4 s and 0.1 s. No fresh human player participated. These measurements describe the walkthrough before [#24](issues/pt-24.md).
+
+| Run | Observation |
+| --- | --- |
+| Diner, rhythm tapping | Melted in section 5 of 9 after 13 hits. |
+| Route-aware controller | Served 63 g at the Diner and 90 g at the Banquet. |
+| 0.4 s controller | Served 7 g at the Foundry with 7 hits. Melted at tick 1,790 on the Banquet with 8 hits. |
+| Night Shift, fixed height target | Served 8 g on leg 1. Leg 2 started at 60 g. |
+
+After a 63 g Diner catch, the agent pressed R, melted and pressed Space. The receipt listed 0 g served beside a 63 g best. The result gave no breakdown of the loss. The campaign goal appeared only at the receipt, and the Night Shift seed gave no clue why 8 g became 60 g.

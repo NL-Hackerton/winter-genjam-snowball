@@ -94,6 +94,17 @@ export interface Frame {
   order: OrderState
   accumulator: number
   stopMs?: number
+  heldTicks?: number
+  hits?: number
+}
+
+// Report gross costs, including the full penalty for a lethal hit.
+export function snowLoss({ order, heldTicks = 0, hits = 0 }: Frame, tuning: FlightTuning = DEFAULT_TUNING) {
+  return {
+    hits, heat: hits * HIT_DAMAGE,
+    thrust: Math.round(heldTicks * tuning.THRUST_MELT / TICK_HZ),
+    melt: Math.round(order.tick * tuning.PASSIVE_MELT / TICK_HZ),
+  }
 }
 
 export interface TickObserver {
@@ -107,19 +118,23 @@ export function advanceFrame(
   run?: TickObserver,
   course: Course = flat,
 ): Frame {
-  let { order, accumulator } = frame
+  let { order, accumulator, heldTicks = 0, hits = 0 } = frame
   // Count thousandths of a tick so a 30 Hz frame yields two steps and a 120 Hz frame half a step.
   accumulator += (deltaMs - (frame.stopMs ?? 0)) * TICK_HZ
   while (accumulator >= 1000) {
     const held = heldAt(order.tick)
     const next = step(order, held, run?.tuning, course)
     accumulator -= 1000
-    if (next !== order) run?.onTick(held, next, accumulator / TICK_HZ)
+    if (next !== order) {
+      if (held) heldTicks++
+      if (next.hit) hits++
+      run?.onTick(held, next, accumulator / TICK_HZ)
+    }
     order = next
-    if (order.phase !== 'running') return { order, accumulator: 0 }
+    if (order.phase !== 'running') return { order, accumulator: 0, heldTicks, hits }
     // A long frame may span both the contact and the end of hit-stop.
     if (order.hit) accumulator -= (run?.hitStopMs ?? 0) * TICK_HZ
   }
-  if (accumulator < 0) return { order, accumulator: 0, stopMs: -accumulator / TICK_HZ }
-  return { order, accumulator }
+  if (accumulator < 0) return { order, accumulator: 0, stopMs: -accumulator / TICK_HZ, heldTicks, hits }
+  return { order, accumulator, heldTicks, hits }
 }
