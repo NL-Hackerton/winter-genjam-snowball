@@ -28,6 +28,9 @@ export const RADIUS_BASE = 10
 export const RADIUS_SCALE = 22
 export const FOUNDRY_DRAFT_X = 470
 export const FOUNDRY_PIPE_GAP = 170
+export const BANQUET_TABLE_TOP = 320
+export const BANQUET_DRIFT_X = 100
+export const BANQUET_DRIFT_Y = 260
 export const FINAL_GATE_GAP = 110
 export const HIT_DAMAGE = 8
 export const HIT_GRACE = 45
@@ -46,3 +49,4 @@ export const GHOST_SAMPLE_TICKS = 6
 // Bump when flight rules, sampling or authored course geometry change.
 export const GHOST_RULES_VERSION = 1
 export const FOUNDRY_GHOST_VERSION = 2
+export const BANQUET_GHOST_VERSION = 2

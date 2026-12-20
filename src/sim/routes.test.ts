@@ -4,17 +4,17 @@ import low from '../../docs/traces/banquet-low.json'
 import high from '../../docs/traces/banquet-high.json'
 import { flyBot } from './bots'
 import { FLOOR_Y } from './constants'
-import { compileCourse, draft, heatDirection, pipe, sectionKit } from './course'
+import { compileCourse, draft, heatDirection, pipe, sectionKit, split } from './course'
 import { radius, readyOrder, step } from './order'
 import { banquet, campaign, diner, foundry, type Route } from './routes'
 import { replayTrace } from './trace'
 
 test('campaign orders compile all nine sections and their variants in sequence', () => {
-  const { F, L, highFlames, H, D, S, X } = sectionKit
+  const { F, L, highFlames, H, D, S, banquetDrifts } = sectionKit
   const sequences = [
     [L, D, D, L, F, S, F, L, F],
     [draft(470), highFlames, H, D, pipe(320, 170), S, H, pipe(240, 110), F],
-    [highFlames, H, sectionKit['X+'], pipe(330), D, S, X, pipe(215, 110, 355), F],
+    [highFlames, H, split(320, true), pipe(330), D, banquetDrifts, split(320), pipe(215, 110, 355), F],
   ]
   expect(campaign.map(r => r.name)).toEqual(['The Diner', 'The Foundry', 'The Banquet'])
   campaign.forEach((route, i) => {
@@ -52,9 +52,11 @@ test('the unchanged Foundry controllers serve at least 15 g and reward practice'
   expect(practiced - beginner).toBeGreaterThanOrEqual(5)
 })
 
-test('measure the unchanged beginner controller on the Banquet', () => {
-  const state = measure('beginner', banquet)
-  expect(state).toMatchObject({ phase: 'melted', tick: 1790, grams: 0 })
+test('the unchanged Banquet controllers serve at least 10 g and reward practice', () => {
+  const beginner = catchGrams('beginner', banquet)
+  const practiced = catchGrams('practiced', banquet)
+  expect(beginner).toBeGreaterThanOrEqual(10)
+  expect(practiced - beginner).toBeGreaterThanOrEqual(5)
 })
 
 test.each([

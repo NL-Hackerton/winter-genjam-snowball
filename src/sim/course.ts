@@ -1,4 +1,6 @@
-import { CEILING_Y, FINAL_GATE_GAP, FLOOR_Y, SECTION_LENGTH } from './constants'
+import {
+  BANQUET_DRIFT_X, BANQUET_DRIFT_Y, CEILING_Y, FINAL_GATE_GAP, FLOOR_Y, SECTION_LENGTH,
+} from './constants'
 
 interface Region {
   kind: 'heat' | 'draft' | 'drift'
@@ -37,7 +39,19 @@ export function draft(left: number) {
   return section('draft', rect('draft', left, left + 400, 245, 480))
 }
 
-const split = section('split', rect('heat', 200, 800, 245, 355), rect('draft', 300, 700, 390, 480))
+export function split(top: number, withDrift = false) {
+  const divider = rect('heat', 200, 800, top, 355)
+  const column = rect('draft', 300, 700, 390, 480)
+  return withDrift
+    ? section('split', divider, column, rect('drift', 300, 400, 420, 450))
+    : section('split', divider, column)
+}
+
+function patch(x: number, y: number) {
+  return rect('drift', x, x + 100, y, y + 40)
+}
+
+const lowPatch = patch(450, 395)
 
 export const sectionKit = {
   F: section('flat'),
@@ -45,12 +59,13 @@ export const sectionKit = {
   highFlames: flames(330),
   H: section('ceiling-heat', rect('heat', 300, 650, CEILING_Y, 215)),
   D: draft(300),
-  S: section('drift', rect('drift', 450, 550, 395, 435)),
+  S: section('drift', lowPatch),
+  banquetDrifts: section('drift', lowPatch, patch(BANQUET_DRIFT_X, BANQUET_DRIFT_Y)),
   P: pipe(280),
   foundryGate: pipe(240, FINAL_GATE_GAP),
   banquetGate: pipe(215, FINAL_GATE_GAP, 355),
-  X: split,
-  'X+': section('split', ...split.regions, rect('drift', 300, 400, 420, 450)),
+  X: split(245),
+  'X+': split(245, true),
 }
 
 export function compileCourse(sequence: readonly Section[]) {

@@ -124,6 +124,23 @@ test('the displayed portion counts up while the final score and both result butt
 
 const goal = 'Serve 2 of 3 orders to win. Grams left = score.'
 
+test.each([
+  [0, 'Coast low through mint drafts to grow'],
+  [1, 'Release early under the striped heat'],
+  [2, 'Low lane: grow in the draft under the table, then take the low gate'],
+] as const)('campaign ready card %i fits its route tip between the customer and floor', (index, tip) => {
+  ready(pen, campaign[index])
+  const labels = vi.mocked(label).mock.calls
+  expect(labels.map(call => call[1])).toContain('Hold to lift · Release to coast')
+  expect(labels.some(call => call[1] === 'Top and bottom edges are hot')).toBe(index === 0)
+  const [, text, x, y, size] = labels.find(call => call[1] === tip)!
+  const half = labelWidth(text, size) / 2
+  expect(x - half).toBeGreaterThan(0)
+  expect(x + half).toBeLessThan(960)
+  expect(y - size).toBeGreaterThan(392)
+  expect(y + size).toBeLessThan(FLOOR_Y)
+})
+
 test('ready explains campaign scoring or the seeded night rules', () => {
   const text = () => vi.mocked(label).mock.calls.map(call => call[1]).join(' ')
   ready(pen, diner)

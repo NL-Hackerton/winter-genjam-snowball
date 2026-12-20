@@ -1,9 +1,10 @@
 import { portion } from './campaign'
 import {
-  CEILING_Y, FLOOR_Y, FOUNDRY_GHOST_VERSION, GHOST_RULES_VERSION, GHOST_SAMPLE_TICKS, MAX_G, SCROLL_SPEED, START_Y, TICK_HZ,
+  BANQUET_GHOST_VERSION, CEILING_Y, FLOOR_Y, FOUNDRY_GHOST_VERSION, GHOST_RULES_VERSION, GHOST_SAMPLE_TICKS,
+  MAX_G, SCROLL_SPEED, START_Y, TICK_HZ,
 } from './constants'
 import type { OrderState } from './order'
-import { foundry, type Route } from './routes'
+import { banquet, foundry, type Route } from './routes'
 
 const spacing = GHOST_SAMPLE_TICKS * SCROLL_SPEED / TICK_HZ
 
@@ -17,8 +18,9 @@ export interface Ghost {
   samples: readonly number[]
 }
 
-// Preserve compatible Diner and Banquet records across the Foundry redesign.
+// Course revisions leave compatible records on other routes intact.
 function version(route: Route) {
+  if (route.name === banquet.name) return BANQUET_GHOST_VERSION
   return route.name === foundry.name ? FOUNDRY_GHOST_VERSION : GHOST_RULES_VERSION
 }
 

@@ -48,6 +48,8 @@ These are **starting values**. M1 tests flat flight before M2 adds course geomet
 | `MASS_BASE`, `MASS_SCALE` | 0.55, 0.45 | Relative mass for thrust |
 | `RADIUS_BASE`, `RADIUS_SCALE` | 10, 22 px | Core radius and growth scale |
 | `FOUNDRY_DRAFT_X`, `FOUNDRY_PIPE_GAP` | 470, 170 px | Left edge of the first draft and opening of the first pipe in order 2 |
+| `BANQUET_TABLE_TOP` | 320 px | Top of each Banquet divider. Its lower edge stays at y 355. |
+| `BANQUET_DRIFT_X`, `BANQUET_DRIFT_Y` | 100, 260 px | Local top-left of the extra 100 × 40 px drift in section six |
 | `FINAL_GATE_GAP` | 110 px | Height of the last pipe opening in the Foundry and Banquet |
 | `HIT_DAMAGE`, `HIT_GRACE`, `KICK_SPEED` | 8 g, 45 ticks, 180 px/s | One singe, shared cooldown and push away from heat |
 
@@ -83,13 +85,13 @@ At the Banquet final gate the high opening spans y 160–270. A horizontal path 
 
 ### Three orders
 
-Each campaign order starts with 100 g and lasts 2,700 active ticks. Nine sections give 45 s per customer and 2 min 15 s of flight for a clean shift. For flames, parentheses give the tip height. For pipes, they give the gap center and optionally the opening height in pixels.
+Each campaign order starts with 100 g and lasts 2,700 active ticks. Nine sections give 45 s per customer and 2 min 15 s of flight for a clean shift. For flames and splits, parentheses give the top of the heat. For pipes, they give the gap center and optionally the opening height in pixels. S+ adds a second patch ahead of the standard drift.
 
 | Order | Section sequence | First lesson and finish |
 | --- | --- | --- |
 | 1 · The Diner | `L D D L F S F L F` | Clear a low flame. Ride both drafts to grow past the 100% ring during the second, within 20 s. A tiny devil taps a spoon against a glass. |
 | 2 · The Foundry | `D L(330) H D P(320,170) S H P(240,110) F` | The opening draft spans x 470–870. Alternate rise and release. A smith catches the serving under striped pipes. |
-| 3 · The Banquet | `L(330) H X+ P(330) D S X P(215,110) F` | Pack snow low at the first split. At the second, choose the low bypass or climb to the high gate before the giant goblet. |
+| 3 · The Banquet | `L(330) H X+(320) P(330) D S+ X(320) P(215,110) F` | Pack snow low at the first split. At the second, choose the low bypass or climb to the high gate before the giant goblet. |
 
 On the Diner the draft windows are 6.5–8.5 s and 11.5–13.5 s at 200 px/s. Show the crossing in the second draft with the percentage above 100 and the cream edge outside the ring. Save the crossing tick and peak grams with the route trace.
 
@@ -106,6 +108,19 @@ Both [M1 controllers](../src/sim/bots.ts) used seed 2026, the same flight consta
 | Banquet beginner | 0 g, 8 hits, melted at tick 1,790 | 0 g, 8 hits, melted at tick 1,790 |
 
 The [route tests](../src/sim/routes.test.ts) require at least 15 g for the Foundry beginner and a practiced lead of at least 5 g. The Banquet still asks the player to choose a lane. Both saved six-tick routes clear it. These measurements do not establish first-time player difficulty.
+
+#### Banquet review measurements
+
+[Issue #25](issues/pt-25.md) gives players more room above both tables. On the original course, the beginner bot lost 32 g at the first split alone and melted before reaching the second. Changing the last gate could not help that run. Moving the top of each divider from y 245 to 320 keeps the low lane, draft and pickup intact. The extra 25 g drift spans world x 5,100–5,200 at y 260–300, within reach of a player who missed the low lane. The original low drift remains at x 5,450–5,550. Night Shift keeps the original sections.
+
+Both [M1 controllers](../src/sim/bots.ts) targeted y 280 throughout, with seed 2026 and unchanged flight rules. The [route tests](../src/sim/routes.test.ts) compare unrounded catches against a 10 g beginner minimum and a 5 g minimum lead for practice.
+
+| Banquet controller | Before #25 | After #25 |
+| --- | --- | --- |
+| Beginner, every 24 ticks | 0 g, 8 hits, melted at tick 1,790 | 13.06 g, 7 hits, served at tick 2,700 |
+| Practiced, every 6 ticks | 0 g, 9 hits, melted at tick 1,935 | 41.11 g, 4 hits, served at tick 2,700 |
+
+The wider upper lane makes the first split less punishing. Knowing when to dive still pays. The saved six-tick [low](traces/banquet-low.json) and [high](traces/banquet-high.json) routes both pack snow under the first table and still serve 99.55 g and 97.90 g respectively. The 110 px final opening and low bypass are unchanged. Only Banquet ghosts move to version 2.
 
 ### Night shift
 
@@ -127,7 +142,7 @@ The first melt ends the streak. Rank by customers served, then total grams. In n
 | Screen | What the player sees and does |
 | --- | --- |
 | Title | Game name, exact theme statement, animated spray and empty glass. Show “Serve 2 of 3 orders to win. Grams left = score.” Start opens order 1 ready. Night Shift appears after unlock. Offer mute, ghost and fullscreen toggles. |
-| Ready → flight | Show the customer, order number and “Hold to lift · Release to coast” over the stationary course. Repeat the title goal on campaign ready cards. Show “Served 1/3” in flight, counting each customer with a serving once, including a kept catch on retry. Night Shift shows the seed and “A melt or retry ends the streak · next leg starts with your last serving (min 60 g)”. The first fresh press starts flight. Keep the ball near screen x 180, with percentage above the ring, progress, retry and pause clear of the route. Show 1% for any positive amount below 1%. |
+| Ready → flight | Show the customer, order number and “Hold to lift · Release to coast” over the stationary course. Repeat the title goal and show one route tip per campaign order. Warn that both edges are hot at the Diner. Reveal the Foundry draft on launch to keep the smith clear. On the first Banquet attempt in each campaign, a dotted arrow leads under the first table into the mint draft. Show “Served 1/3” in flight, counting each customer with a serving once, including a kept catch on retry. Night Shift shows the seed and “A melt or retry ends the streak · next leg starts with your last serving (min 60 g)”. The first fresh press starts flight. Keep the ball near screen x 180, with percentage above the ring, progress, retry and pause clear of the route. Show 1% for any positive amount below 1%. |
 | Pause | Escape, pause button or focus loss freezes flight and clears held input. Offer Resume, Retry and Title. Resume on deliberate input with no elapsed-time catch-up. |
 | Catch or melt | Play a scoop into glass or leave an umbrella in a puddle. Show the attempt, personal best and grams Next or Finish will bank. Space advances after a catch. After a campaign melt, R or Space retries. Enter or tapping Next or Finish advances. Itemize heat (hit count × 8 g), thrust and passive melt in whole grams. These are gross costs before pickups and the zero floor. Finish after order 3 prints the receipt. In night shift, a catch offers Next and a melt opens the streak receipt. |
 | Receipt | Print itemized portions, bests, total and a win or loss stamp on cream paper. Offer Play Again, Night Shift and Title. A night receipt shows seed, streak, grams, best, Practice Last, New Shift and Title. Practice ends back at the unchanged receipt. |

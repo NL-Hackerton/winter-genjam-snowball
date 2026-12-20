@@ -14,6 +14,23 @@ import { archiveFiles, checkArchiveAssets, checkItch, makeGif } from './check-it
 const extracted = process.argv[2] === '--extracted' ? process.argv[3] : undefined
 const captureItch = process.argv.includes('--capture-itch')
 
+// Check the actual mint ink in parts of the frame clear of the ball and customer.
+async function mintPixels(page, png, rect) {
+  return page.evaluate(async ({ image, rect }) => {
+    const frame = new Image()
+    frame.src = `data:image/png;base64,${image}`
+    await frame.decode()
+    const c = new OffscreenCanvas(960, 540).getContext('2d')
+    c.drawImage(frame, 0, 0)
+    const pixels = c.getImageData(...rect).data
+    let count = 0
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] < 120 && pixels[i + 1] > 210 && pixels[i + 2] > 190) count++
+    }
+    return count
+  }, { image: png.toString('base64'), rect })
+}
+
 // Check the composited frame, including anything that might obscure the ball.
 // The Diner rim is less than a pixel wide, so allow antialiasing at both edges.
 async function checkGrowth(page, png, y) {
@@ -114,7 +131,7 @@ async function checkGame(browser, url) {
     } else {
       await checkTitle(page, canvas)
       await checkAudio(page, canvas, capture)
-      await capture('diner')
+      await capture('diner', 'pt-25')
       await checkImpact(page, canvas, capture)
     }
     const flight = () => canvas.evaluate(({ dataset }) => ({
@@ -160,8 +177,9 @@ async function checkGame(browser, url) {
     }
     // Skip frames between changes of input, keeping each span at a whole
     // number of milliseconds so the game samples the same ticks.
-    const flyTrace = async (name, { changeAt, held, captureTick, effects, recordGif }) => {
-      const { inputs } = JSON.parse(await readFile(`docs/traces/${name}.json`, 'utf8'))
+    const flyTrace = async (name, { changeAt, held, captureTick, effects, recordGif, endTick = 2700 }) => {
+      const trace = JSON.parse(await readFile(`docs/traces/${name}.json`, 'utf8'))
+      const inputs = trace.inputs.slice(0, endTick)
       if (changeAt !== undefined) inputs.fill(held, changeAt)
       const movie = []
       const clip = recordGif && await canvas.boundingBox()
@@ -202,28 +220,25 @@ async function checkGame(browser, url) {
         i = end
       }
       await page.keyboard.up('Space')
-      assert.equal((await flight()).tick, 2700)
+      assert.equal((await flight()).tick, endTick)
     }
     const advance = () => canvas.dblclick({ position: { x: 574, y: 342 } })
     const reachBanquet = async dinerGrams => {
       await advance()
       await checkReady(2)
       assert.equal(await canvas.getAttribute('data-portions'), JSON.stringify([dinerGrams]))
-      await capture('foundry')
+      const belowSmith = [650, 397, 300, 23]
+      const foundry = await capture('foundry', 'pt-25')
+      assert.equal(await mintPixels(page, foundry, belowSmith), 0)
       await canvas.click()
       await page.clock.fastForward(100)
-      await capture('foundry', '2.6')
+      const launched = await capture('foundry', '2.6')
+      assert.ok(await mintPixels(page, launched, belowSmith) > 50, 'Missing opening draft in flight')
       await untilResult(page, canvas)
       assert.match(await result(), /Melted · 0 g/)
       await page.keyboard.press('Enter')
       await checkReady(3)
-      await capture('banquet')
-      await page.keyboard.down('Space')
-      await frames(page.clock, 200)
-      await page.keyboard.up('Space')
-      await capture('banquet', '2.6')
-      await page.keyboard.press('r')
-      await checkReady(3)
+      await capture('banquet', 'pt-25')
     }
     await untilResult(page, canvas)
     assert.match(await result(), /Melted · 0 g/)
@@ -249,6 +264,12 @@ async function checkGame(browser, url) {
     await capture('served', '2.6')
     assert.deepEqual(await serving(), withEffects)
     await reachBanquet(42)
+    await page.keyboard.down('Space')
+    await frames(page.clock, 200)
+    await page.keyboard.up('Space')
+    await capture('banquet', '2.6')
+    await page.keyboard.press('r')
+    await checkReady(3)
     await checkRestarts(page, canvas)
     // Reproduce the original 3.1 captures and tick timings without particles or hit-stop.
     const reload = async () => {
@@ -278,6 +299,19 @@ async function checkGame(browser, url) {
     assert.ok((await result()).includes(`Heat x${hits} -${8 * hits} g · Thrust -0 g · Melt -${Math.round((await flight()).tick * 0.65 / 60)} g`))
     assert.match(await result(), /Melted · 0 g.*Next banks 63 g.*Retry \[R\]\/\[Space\].*Next \[Enter\]/s)
     await reachBanquet(63)
+    // At tick 540 the draft starts at screen x 680. Only the guide is mint in front of it.
+    const approach = [250, 260, 420, 200]
+    await flyTrace('banquet-low', { endTick: 540 })
+    const first = await capture('guide', 'pt-25')
+    assert.ok(await mintPixels(page, first, approach) > 800, 'Missing first split guide')
+    await page.keyboard.press('r')
+    await checkReady(3)
+    await flyTrace('banquet-low', { endTick: 540 })
+    const retry = await page.screenshot({ clip: await canvas.boundingBox() })
+    assert.equal(await mintPixels(page, retry, approach), 0, 'Guide survived retry')
+    await page.keyboard.press('r')
+    await checkReady(3)
+    console.log('Foundry draft appeared on launch and the Banquet low guide appeared only on attempt one')
     await flyTrace('banquet-low', { changeAt: 2406, held: false, captureTick: 660 })
     assert.match(await result(), /Served · 56 g.*Finish/s)
     await advance()
@@ -327,7 +361,7 @@ async function checkGame(browser, url) {
     assert.match(await result(), /Shift receipt · LOSS.*TOTAL 0 g 0 of 3 served.*Night Shift/s)
     await capture('loss')
     console.log('63 g survived a 42 g retry and melt, 63 + 0 + 56 = 119 g WIN. Space retried, Enter advanced to 0 g LOSS')
-    console.log('Seven 960×540 views saved to docs/captures/3.1/')
+    console.log('Ready cards and first split guide saved to docs/captures/pt-25/')
     await checkNight(page, canvas, reload, capture)
     await checkFrames(page, canvas, url)
     await checkGhost(page, canvas, reload, flyTrace, serving)
