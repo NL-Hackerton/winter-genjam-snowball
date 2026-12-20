@@ -205,17 +205,17 @@ async function checkGame(browser, url) {
       assert.equal((await flight()).tick, 2700)
     }
     const advance = () => canvas.dblclick({ position: { x: 574, y: 342 } })
-    const reachBanquet = async () => {
+    const reachBanquet = async dinerGrams => {
       await advance()
       await checkReady(2)
+      assert.equal(await canvas.getAttribute('data-portions'), JSON.stringify([dinerGrams]))
       await capture('foundry')
       await canvas.click()
       await page.clock.fastForward(100)
       await capture('foundry', '2.6')
       await untilResult(page, canvas)
       assert.match(await result(), /Melted · 0 g/)
-      await page.clock.fastForward(350)
-      await page.keyboard.press('Space')
+      await page.keyboard.press('Enter')
       await checkReady(3)
       await capture('banquet')
       await page.keyboard.down('Space')
@@ -248,7 +248,7 @@ async function checkGame(browser, url) {
     await page.clock.fastForward(360)
     await capture('served', '2.6')
     assert.deepEqual(await serving(), withEffects)
-    await reachBanquet()
+    await reachBanquet(42)
     await checkRestarts(page, canvas)
     // Reproduce the original 3.1 captures and tick timings without particles or hit-stop.
     const reload = async () => {
@@ -258,25 +258,34 @@ async function checkGame(browser, url) {
     await reload()
     await canvas.press('Space')
     await checkReady(1)
-    await flyTrace('diner-recovery', { captureTick: 807 })
-    assert.match(await result(), /Served · 62 g/)
+    // Skip the last puff to reproduce the walkthrough's rounded 63 g.
+    await flyTrace('diner-recovery', { captureTick: 807, changeAt: 2682, held: false })
+    assert.match(await result(), /Served · 63 g/)
     await page.clock.fastForward(200)
     await page.keyboard.press('r')
     await checkReady(1)
     // Hold through the Diner finish and coast through the Banquet finish.
     await flyTrace('diner-recovery', { changeAt: 2565, held: true })
-    assert.match(await result(), /Served · 42 g.*Best 62 g/s)
+    assert.match(await result(), /Served · 42 g.*Best 63 g.*Next banks 63 g/s)
     assert.deepEqual(await serving(), withEffects)
     console.log('Diner course, seed, final state and 42 g serving matched with effects on and off')
-    await reachBanquet()
+    await page.keyboard.press('r')
+    await checkReady(1)
+    await page.keyboard.press('Space')
+    await untilResult(page, canvas)
+    const hits = Number(await canvas.getAttribute('data-hits'))
+    assert.ok(hits > 0)
+    assert.ok((await result()).includes(`Heat x${hits} -${8 * hits} g · Thrust -0 g · Melt -${Math.round((await flight()).tick * 0.65 / 60)} g`))
+    assert.match(await result(), /Melted · 0 g.*Next banks 63 g.*Retry \[R\]\/\[Space\].*Next \[Enter\]/s)
+    await reachBanquet(63)
     await flyTrace('banquet-low', { changeAt: 2406, held: false, captureTick: 660 })
     assert.match(await result(), /Served · 56 g.*Finish/s)
     await advance()
     await page.clock.runFor(50)
     assert.deepEqual((await result()).replace(/ +/g, ' ').split('\n'), [
       'Shift receipt · WIN', 'ORDER SERVED BEST',
-      'The Diner 42 g 62 g', 'The Foundry 0 g 0 g', 'The Banquet 56 g 56 g',
-      '', 'TOTAL 98 g 2 of 3 served', 'Play Again [Space]', 'Night Shift [N]', 'Title [T]',
+      'The Diner 63 g 63 g', 'The Foundry 0 g 0 g', 'The Banquet 56 g 56 g',
+      '', 'TOTAL 119 g 2 of 3 served', 'Play Again [Space]', 'Night Shift [N]', 'Title [T]',
     ])
     const receipt = await capture('win')
     if (captureItch) await writeFile('itch/receipt.png', receipt)
@@ -309,11 +318,15 @@ async function checkGame(browser, url) {
       assert.match(await result(), /Melted · 0 g/)
       await page.clock.fastForward(60)
       await page.keyboard.press('Space')
+      await checkReady(order)
+      await page.keyboard.press('Space')
+      await untilResult(page, canvas)
+      await page.keyboard.press('Enter')
       await page.clock.runFor(50)
     }
     assert.match(await result(), /Shift receipt · LOSS.*TOTAL 0 g 0 of 3 served.*Night Shift/s)
     await capture('loss')
-    console.log('Retry and double activation verified, 42 + 0 + 56 = 98 g WIN, 0 g LOSS')
+    console.log('63 g survived a 42 g retry and melt, 63 + 0 + 56 = 119 g WIN. Space retried, Enter advanced to 0 g LOSS')
     console.log('Seven 960×540 views saved to docs/captures/3.1/')
     await checkNight(page, canvas, reload, capture)
     await checkFrames(page, canvas, url)

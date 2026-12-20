@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { portion, receipt, resolveResult, startShift, type Shift } from './campaign'
+import { orderResult, portion, receipt, resolveResult, servedCount, startShift, type Shift } from './campaign'
 import { PASSIVE_MELT, SCROLL_SPEED, TICK_HZ } from './constants'
 import { step } from './order'
 import { campaign } from './routes'
@@ -46,20 +46,40 @@ test.each([
   if (pattern === '111') expect(receipt(shift)?.total).toBe(450)
 })
 
-test('retry discards the pending portion and the receipt sums only the three displayed portions', () => {
-  let shift = resolveResult(finish(startShift(), 42.4), 'settle')
-  const foundry = finish(shift, 80)
-  expect(foundry.portions).toEqual([42])
-  shift = resolveResult(foundry, 'retry')
-  expect(shift.portions).toEqual([42])
+test('a fresh campaign banks only its own 42, 0 and 56 g despite saved records', () => {
+  let shift = startShift([63, 80, 56])
+  for (const grams of [42, PASSIVE_MELT / TICK_HZ, 56]) {
+    shift = resolveResult(finish(shift, grams), 'settle')
+  }
+  expect(receipt(shift)).toEqual({
+    portions: [42, 0, 56], bests: [63, 80, 56], served: 2, total: 98, won: true,
+  })
+})
+
+test('retry keeps the best catch in this slot through a weaker catch, a restart and a melt', () => {
+  let shift = resolveResult(finish(startShift([90, 80, 0]), 63), 'retry')
+  expect(shift.portions).toEqual([])
+  expect(servedCount(shift)).toBe(1)
   expect(shift.frame.order).toMatchObject({ phase: 'ready', grams: 100, tick: 0 })
+  const smaller = finish(shift, 42)
+  expect(orderResult(smaller)).toMatchObject({ grams: 42, kept: 63, best: 90 })
+  expect(resolveResult(smaller, 'settle').portions).toEqual([63])
+  shift = resolveResult(smaller, 'retry')
+  shift.frame.order = step(shift.frame.order, true)
+  shift = resolveResult(shift, 'retry')
   shift = resolveResult(finish(shift, PASSIVE_MELT / TICK_HZ), 'settle')
+  expect(shift.portions).toEqual([63])
+  expect(servedCount(shift)).toBe(1)
+  shift = resolveResult(finish(shift, PASSIVE_MELT / TICK_HZ), 'settle')
+  shift = resolveResult(finish(shift, 15), 'retry')
   shift = resolveResult(finish(shift, 56.4), 'settle')
   expect(receipt(shift)).toEqual({
-    portions: [42, 0, 56], bests: [42, 80, 56], served: 2, total: 98, won: true,
+    portions: [63, 0, 56], bests: [90, 80, 56], served: 2, total: 119, won: true,
   })
   expect(resolveResult(shift, 'retry')).toBe(shift)
-  expect(startShift(shift.bests).portions).toEqual([])
+  const next = startShift(shift.bests)
+  expect(servedCount(next)).toBe(0)
+  expect(resolveResult(finish(next, PASSIVE_MELT / TICK_HZ), 'settle').portions).toEqual([0])
 })
 
 test('a flight retry clears the whole attempt while preserving the route, portions and bests', () => {

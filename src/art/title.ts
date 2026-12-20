@@ -1,5 +1,5 @@
 import { customer } from './customer'
-import { scoop, type Button } from './hud'
+import { goal, scoop, type Button } from './hud'
 import { box, copyLine, cream, dot, fire, headline, label, mint, path, peach, plum, star, type Pen } from './ink'
 
 const icons = {
@@ -23,7 +23,7 @@ const theme = [
   "Theme: snowball, as in 'a snowball's chance in hell'.",
   'Your snowball is your cargo and your fuel.',
 ]
-export const titleLines = ['A Snowball in Hell', theme.join(' ')]
+export const titleLines = ['A Snowball in Hell', theme.join(' '), goal.join(' ')]
 
 export function plume(c: Pen, time: number) {
   c.save()
@@ -68,6 +68,7 @@ export function titleArt(c: Pen, time: number) {
     box(c, x, 516, 20, 12, fire + '66')
     box(c, x + 20, 528, 20, 12, fire + '66')
   }
-  copyLine(c, theme[0], 452, cream)
-  copyLine(c, theme[1], 487, mint)
+  label(c, goal.join(' '), 480, 438, 15, peach)
+  copyLine(c, theme[0], 465, cream)
+  copyLine(c, theme[1], 494, mint)
 }

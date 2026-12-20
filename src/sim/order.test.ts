@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as tuning from './constants'
-import { advanceFrame, radius, readyOrder, step } from './order'
+import { advanceFrame, radius, readyOrder, snowLoss, step } from './order'
 import { flat } from './routes'
 
 const running = { ...readyOrder(), phase: 'running' } as const
@@ -125,6 +125,7 @@ test('30, 60 and 120 FPS reproduce the same flight with input sampled per tick',
       frame = advanceFrame(frame, 1000 / fps, tick => inputs[tick])
     }
     expect(frame.order).toEqual(expected)
+    expect(snowLoss(frame)).toEqual({ hits, heat: hits * 8, thrust: 9, melt: 4 })
   }
   console.log({
     course: '9 × flat', tuning: { ...tuning }, seed: flat.seed, activeTicks: expected.tick,

@@ -14,6 +14,8 @@ Raise packing, pickup size and radius, teach growth in the first 20 s and narrow
 
 The developer played and one run had partial assistance from a scripted reaction loop reading the exposed canvas state. The [day-one decision](PLAN.md#day-one-gono-go) defers first-time player testing to the end of M2.
 
+**21 December 2026 · Keep the best serving per campaign order.** In the [automated walkthrough](playtest.md#2026-12-21--automated-ux-walkthrough), a melt on retry erased a 63 g Diner catch even though the card still showed a 63 g best. [Issue #24](issues/pt-24.md) makes trying for more snow safe. The cost is that a player can improve a campaign over unlimited attempts. Night Shift keeps its single-streak rules.
+
 ## Why it fits the theme
 
 Show this exact text on the title screen and open the itch page with it.
@@ -117,17 +119,17 @@ The first melt ends the streak. Rank by customers served, then total grams. In n
 
 - **Serve** any positive remainder. Round each successful portion to the nearest whole gram, with a minimum of 1 g. A melt earns 0 g. The campaign receipt sums the displayed portions, up to 450 g. For example, 42 g, a melt and 56 g give 98 g and a win.
 - **Win** by serving at least two of three customers. Play all three even if the outcome is certain. Rank campaign bests by customers served, then grams. Show each portion beside that order's best.
-- **Retry** with R or the restart button during flight or at an order result. Keep the same order, seed and starting grams. Reset pickups, input, timer, velocity, snow and pending effects in under 0.5 s, with no reload or countdown. Return to ready for a fresh launch press. Preserve prior orders. Only Next or Finish settles the current campaign slot, so retries cannot add portions together.
+- **Retry** with R or the restart button during flight or at an order result. Keep the same order, seed and starting grams. Reset pickups, input, timer, velocity, snow and pending effects in under 0.5 s, with no reload or countdown. Return to ready for a fresh launch press. Preserve prior orders and keep the highest rounded serving for this order in this campaign, even after a smaller catch, a mid-flight retry or a melt. Next or Finish banks that portion once, then clears it for the next order. A new campaign starts empty. The personal best and ghost from earlier campaigns never supply a serving.
 - **Ghost** the best successful attempt for the matching rules version, course, seed, order and starting grams. Sample y every six active ticks, reconstruct x from distance and interpolate a faint dotted line around the current position. Replace only on a higher served portion. Ignore failed, tied or incompatible traces. Save campaign bests locally and keep only the current night leg's trace in memory. Storage failure falls back to memory. The ghost has no physics or sound.
 
 ## Screens and transitions
 
 | Screen | What the player sees and does |
 | --- | --- |
-| Title | Game name, exact theme statement, animated spray and empty glass. Start opens order 1 ready. Night Shift appears after unlock. Offer mute, ghost and fullscreen toggles. |
-| Ready → flight | Show the customer, order number and “Hold to lift · Release to coast” over the stationary course. The first fresh press starts flight. Keep the ball near screen x 180, with percentage above the ring, progress, retry and pause clear of the route. Show 1% for any positive amount below 1%. |
+| Title | Game name, exact theme statement, animated spray and empty glass. Show “Serve 2 of 3 orders to win. Grams left = score.” Start opens order 1 ready. Night Shift appears after unlock. Offer mute, ghost and fullscreen toggles. |
+| Ready → flight | Show the customer, order number and “Hold to lift · Release to coast” over the stationary course. Repeat the title goal on campaign ready cards. Show “Served 1/3” in flight, counting each customer with a serving once, including a kept catch on retry. Night Shift shows the seed and “A melt or retry ends the streak · next leg starts with your last serving (min 60 g)”. The first fresh press starts flight. Keep the ball near screen x 180, with percentage above the ring, progress, retry and pause clear of the route. Show 1% for any positive amount below 1%. |
 | Pause | Escape, pause button or focus loss freezes flight and clears held input. Offer Resume, Retry and Title. Resume on deliberate input with no elapsed-time catch-up. |
-| Catch or melt | Play a scoop into glass or leave an umbrella in a puddle. Show grams, best and Retry immediately. Next leads to ready for the next order. Finish after order 3 prints the receipt. In night shift, a catch offers Next and a melt opens the streak receipt. |
+| Catch or melt | Play a scoop into glass or leave an umbrella in a puddle. Show the attempt, personal best and grams Next or Finish will bank. Space advances after a catch. After a campaign melt, R or Space retries. Enter or tapping Next or Finish advances. Itemize heat (hit count × 8 g), thrust and passive melt in whole grams. These are gross costs before pickups and the zero floor. Finish after order 3 prints the receipt. In night shift, a catch offers Next and a melt opens the streak receipt. |
 | Receipt | Print itemized portions, bests, total and a win or loss stamp on cream paper. Offer Play Again, Night Shift and Title. A night receipt shows seed, streak, grams, best, Practice Last, New Shift and Title. Practice ends back at the unchanged receipt. |
 
 Cap each flight frame at 100 ms. A gap over 250 ms in flight pauses before any ticks run. The result accepts Space 350 ms after it opens, even if a toggle redraws it. Retry, R and pointer buttons work immediately. Space activates the focused menu action. Make every action tappable. Consume menu presses so they never launch or thrust through an overlay. Capture the play pointer, release on up or cancel and ignore additional fingers. Keep controls usable without hover.

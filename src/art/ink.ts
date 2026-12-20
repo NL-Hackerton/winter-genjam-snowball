@@ -62,6 +62,7 @@ const strokes: Record<string, string> = {
   '+': 'M0 6H8M4 2V10', '-': 'M0 6H8', '%': 'M0 12L8 0M1 1V3M7 9V11', '/': 'M0 12L8 0', '·': 'M4 5V7',
   '&': 'M8 12L2 5Q-1 0 4 0Q9 0 4 5L1 7Q-2 12 3 12Q6 12 8 6',
   '[': 'M6 0H2V12H6', ']': 'M2 0H6V12H2', '×': 'M1 3L7 9M7 3L1 9',
+  '=': 'M0 4H8M0 8H8', '(': 'M6 0Q0 6 6 12', ')': 'M2 0Q8 6 2 12',
   // Mixed-case copy on the title uses the same stroke grid as the capitals.
   a: 'M1 5Q7 2 7 7V12M7 8Q0 6 0 10Q0 14 7 11', b: 'M0 0V12M0 5Q7 2 7 8T0 11',
   c: 'M7 5Q0 2 0 8T7 11', d: 'M7 0V12M7 5Q0 2 0 8T7 11',

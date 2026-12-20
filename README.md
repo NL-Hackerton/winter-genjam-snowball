@@ -12,7 +12,8 @@ Three devils ordered sundaes. Every puff that keeps you airborne costs a little 
 
 - **Start** with Space or tap Start. Press again to launch.
 - **Hold** Space, the left mouse button or one finger on the playfield to climb. **Release** to coast.
-- **Esc** pauses or resumes. **R** retries the order. Use **Next** or **Finish** to bank your serving.
+- **Esc** pauses or resumes. **R** retries the order. **Next** or **Finish** banks your best serving for this order in the current campaign.
+- After a campaign melt, **Space** retries. Press **Enter** or tap **Next** or **Finish** to move on.
 - **M** toggles sound and music, **G** toggles your best ghost and **F** toggles fullscreen on the title screen where supported.
 
 Finish all three orders to unlock **Night Shift**. Press **N** or tap Night Shift for shuffled routes. Your last serving carries over, with a minimum of 60 g. Melting or retrying ends the streak.
@@ -29,6 +30,7 @@ Explore the [Sessions tab][sessions], [M4 plan][m4-plan] and [delivery plan][del
 | [M2 · Core loop][m2] | We [built three routes][ec4eacc]. An [earlier draft and wider first pipe][48c8501] took the Foundry beginner bot from a melt to [21.26 g served](docs/DESIGN.md#foundry-review-measurements). | [Routes][routes] · [Review fixes][foundry] · [#5][i5] [#6][i6] [#7][i7] [#8][i8] [#9][i9] [#10][i10] |
 | [M3 · Juice and audio][m3] | We drew the [soda fountain][4724557] in code and paired [steam and hit-stop][5ac6ef7] with a [skillet hiss][8d3aa1f]. See the [impact captures](docs/issues/3.2.md#visual-review). | [Art][art] · [Impact][impact] · [Sound][sound] · [#11][i11] [#12][i12] [#13][i13] |
 | [M4 · Ship][m4] | We added [Night Shift][2213db1] and [ghosts][3573374]. [PR #20][pr20] brought the [title][58aa030] and a [review][review] that caught a reload bug. The [fix][844cffa] saves mute and ghost settings. [PR #21][pr21] added the [itch assets][10466ae]. We [verified the upload](docs/issues/4.6.md) from a fresh extraction. | [Title][title] · [Fix session][fix] · [Recheck][recheck] · [Captures][captures] · [History][history] · [Package][package] · [#14][i14] [#15][i15] [#16][i16] [#17][i17] [#18][i18] [#19][i19] |
+| [M4 · Walkthrough][m4] | After the [automated walkthrough](docs/playtest.md#2026-12-21--automated-ux-walkthrough), we [kept the best serving per order](docs/DESIGN.md#score-restart-and-ghost) across retries. See the [checks](docs/issues/pt-24.md). | [Retry session][retry] · [#24][i24] |
 
 **Session attribution.** The maintainer used pylon outside Codex to make the first 20 commits. Those development sessions appear in the [Sessions tab][sessions] without links on the commits. Starting with commit 21 ([#16][i16]), each Codex session commits its own work with pylon. The [title commit][58aa030] links directly to its session.
 
@@ -104,6 +106,8 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [i17]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/17
 [i18]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/18
 [i19]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/19
+[i24]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/24
+[retry]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2942c-09fd-7fd3-8854-99c89d363caa
 [1703c7f]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/1703c7f8499fa31845ac209e701bd81de012ed56
 [cbf8bd6]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/cbf8bd6b2c193d9fe3c31c24976c8562e3455730
 [c6abef7]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/c6abef7aaa55546e0c2e7071d08d310474c0ebde

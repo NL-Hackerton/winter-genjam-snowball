@@ -3,10 +3,11 @@ import recovery from '../../docs/traces/diner-recovery.json'
 import { showMenu, showTitle } from '../results'
 import { startShift } from '../sim/campaign'
 import { CEILING_Y, FLOOR_Y, TICK_HZ } from '../sim/constants'
+import { startNight } from '../sim/night'
 import { radius, readyOrder, step } from '../sim/order'
 import { campaign, diner } from '../sim/routes'
 import { ballX, ghostPath } from './fountain'
-import { hud, pause, retry, snowball } from './hud'
+import { hud, pause, ready, retry, snowball } from './hud'
 import { box, copyLine, cream, dot, label, labelWidth, mint, palette, type Pen } from './ink'
 
 // Record the commands sent to the drawing primitives, without loading a browser.
@@ -68,11 +69,14 @@ test('all flight labels, controls and progress segments fit the 960 × 540 HUD',
   for (const route of campaign) {
     for (const [i, section] of route.sections.entries()) {
       vi.clearAllMocks()
-      hud(pen, route, { ...readyOrder(), distance: section.x })
+      const shift = { ...startShift(), portions: [63, 0].slice(0, route.number - 1) }
+      shift.frame.order.distance = section.x
+      hud(pen, route, shift)
       const labels = vi.mocked(label).mock.calls
       expect(labels.map(call => call[1])).toEqual([
-        retry.text, pause.text, `Order ${route.number} · ${route.name}`, `${i + 1}/9`,
+        retry.text, pause.text, `Order ${route.number} · ${route.name}`, route === diner ? 'Served 0/3' : 'Served 1/3', `${i + 1}/9`,
       ])
+      expect(labels[3][3] - labels[2][3]).toBeGreaterThan(labels[2][4])
       for (const [, text, x, y, size] of labels) {
         const half = labelWidth(text, size) / 2
         expect(x - half).toBeGreaterThanOrEqual(0)
@@ -118,11 +122,42 @@ test('the displayed portion counts up while the final score and both result butt
   }
 })
 
+const goal = 'Serve 2 of 3 orders to win. Grams left = score.'
+
+test('ready explains campaign scoring or the seeded night rules', () => {
+  const text = () => vi.mocked(label).mock.calls.map(call => call[1]).join(' ')
+  ready(pen, diner)
+  expect(text()).toContain(goal)
+  vi.clearAllMocks()
+  const night = startNight(2026)
+  ready(pen, night.route, night)
+  expect(text()).toContain('Seed 2026 A melt or retry ends the streak · next leg starts with your last serving (min 60 g)')
+  expect(text()).not.toContain(goal)
+  hud(pen, night.route, night)
+  expect(text()).not.toContain('Served')
+})
+
+test('a melt explains gross costs and makes retry primary without dropping the kept portion', () => {
+  const shift = startShift([90, 0, 0])
+  shift.slotBest = 63
+  shift.frame = {
+    order: { ...readyOrder(0), phase: 'melted', tick: 1260 }, accumulator: 0, heldTicks: 300, hits: 13,
+  }
+  const menu = showMenu(pen, shift, 'result')
+  expect(menu.description).toContain('Heat x13 -104 g · Thrust -12 g · Melt -14 g')
+  expect(menu.description).toContain('Next banks 63 g')
+  expect(menu.primary).toBe('retry')
+  expect(menu.actionAt({ x: 574, y: 342 })).toBe('settle')
+  expect(menu.actionAt({ x: 354, y: 342 })).toBe('retry')
+})
+
 test.each([false, true])('draws the exact theme and keeps every title action in reach (night %s)', unlocked => {
   const menu = showTitle(pen, 0.5, unlocked, false, true, 'off')
   const theme = "Theme: snowball, as in 'a snowball's chance in hell'. Your snowball is your cargo and your fuel."
   expect(vi.mocked(copyLine).mock.calls.map(call => call[1]).join(' ')).toBe(theme)
   expect(menu.description.split('\n')[1]).toBe(theme)
+  expect(menu.description).toContain(goal)
+  expect(vi.mocked(label).mock.calls.map(call => call[1])).toContain(goal)
   expect(menu.offers('night')).toBe(unlocked)
   expect(menu.primary).toBe('again')
   expect(menu.actions.map(b => b.action)).toEqual([

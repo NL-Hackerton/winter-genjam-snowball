@@ -1,8 +1,9 @@
 import type { Point } from '../controls'
-import { START_G } from '../sim/constants'
+import { servedCount, type Shift } from '../sim/campaign'
+import { NIGHT_MIN_G, START_G } from '../sim/constants'
 import type { NightShift } from '../sim/night'
 import { radius, type OrderState } from '../sim/order'
-import type { Route } from '../sim/routes'
+import { campaign, flat, type Route } from '../sim/routes'
 import { ballX } from './fountain'
 import { box, cream, dot, fire, headline, label, mint, path, peach, plum, star, type Pen } from './ink'
 
@@ -118,13 +119,17 @@ function progress(route: Route, distance: number) {
   return { name: `Order ${route.number} · ${route.name}`, step: `${section}/${count}` }
 }
 
-export function hud(c: Pen, route: Route, state: OrderState, night?: NightShift) {
+export function hud(c: Pen, route: Route, shift: Shift | NightShift) {
+  const state = shift.frame.order
   const { name, step } = progress(route, state.distance)
+  const night = 'status' in shift ? shift : undefined
+  const served = 'portions' in shift && route !== flat ? servedCount(shift) : undefined
   if (night?.status === 'ranked') button(c, { ...retry, text: 'End streak\n& practice' }, peach, 11)
   else button(c, retry, peach)
   button(c, pause, peach)
   const title = night?.status === 'practice' ? 'Practice' : 'Night Shift'
-  label(c, night ? `${title} · ${route.number}` : name, 340, 25, 12, cream)
+  label(c, night ? `${title} · ${route.number}` : name, 348, served === undefined ? 25 : 14, 12, cream)
+  if (served !== undefined) label(c, `Served ${served}/${campaign.length}`, 348, 36, 12, mint)
   label(c, step, 691, 25, 14, cream)
   for (const [i, section] of route.sections.entries()) {
     const x = 482 + i * 20
@@ -133,6 +138,8 @@ export function hud(c: Pen, route: Route, state: OrderState, night?: NightShift)
     if (fraction) box(c, x, 19, 16 * fraction, 12, mint, 3)
   }
 }
+
+export const goal = ['Serve 2 of 3 orders to win.', 'Grams left = score.']
 
 export function ready(c: Pen, route: Route, night?: NightShift) {
   headline(c, 'A Snowball in Hell', 480, 24, 16)
@@ -143,19 +150,28 @@ export function ready(c: Pen, route: Route, night?: NightShift) {
   c.save()
   if (route.number === 3) c.translate(0, -42)
   const x = 448
-  box(c, 245, 155, 406, 202, plum, 38)
+  box(c, 245, 133, 406, night ? 284 : 238, plum, 38)
   const order = `Order ${route.number}`
   const half = night ? 106 : 63
-  box(c, x - half, 176, half * 2, 30, fire, 15)
-  label(c, order, x, 191, 14, cream)
+  box(c, x - half, 151, half * 2, 30, fire, 15)
+  label(c, order, x, 166, 14, cream)
   for (const side of [-1, 1]) {
-    star(c, x + side * (half + 28), 191, 12, peach)
-    star(c, x + side * (half + 52), 191, 6, mint)
+    star(c, x + side * (half + 28), 166, 12, peach)
+    star(c, x + side * (half + 52), 166, 6, mint)
   }
   if (night) {
-    headline(c, night.status === 'practice' ? 'Practice' : route.name, x, 237, 26)
-    label(c, `Seed ${route.seed}`, x, 280, 14, peach)
-  } else headline(c, route.name, x, 253, route.name.length > 9 ? 28 : 34)
-  label(c, 'Hold to lift · Release to coast', x, 317, 12, mint)
+    headline(c, night.status === 'practice' ? 'Practice' : route.name, x, 213, 26)
+    label(c, `Seed ${route.seed}`, x, 251, 14, peach)
+    label(c, 'A melt or retry ends the streak ·', x, 288, 11, cream)
+    label(c, 'next leg starts with your', x, 312, 11, cream)
+    label(c, `last serving (min ${NIGHT_MIN_G} g)`, x, 336, 11, cream)
+  } else if (route === flat) {
+    headline(c, route.name, x, 250, 28)
+  } else {
+    headline(c, route.name, x, 221, route.name.length > 9 ? 28 : 34)
+    label(c, goal[0], x, 268, 13, cream)
+    label(c, goal[1], x, 295, 13, peach)
+  }
+  label(c, 'Hold to lift · Release to coast', x, night ? 381 : 338, 12, mint)
   c.restore()
 }

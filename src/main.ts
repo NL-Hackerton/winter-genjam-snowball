@@ -97,6 +97,8 @@ class Flight extends Phaser.Scene {
         } else if (code === 'KeyR' && (this.menu ? this.menu.offers('retry')
           : this.activeShift.frame.order.phase !== 'ready')) {
           this.choose('retry')
+        } else if (code === 'Enter' && this.menu?.primary === 'retry' && this.menu.offers('settle')) {
+          this.choose('settle')
         } else if (code === 'KeyT' && this.menu?.offers('title')) {
           this.choose('title')
         } else if (code === 'KeyN' && this.menu?.offers('night')) {
@@ -364,7 +366,7 @@ class Flight extends Phaser.Scene {
     dataset.tick = String(tick)
     dataset.y = String(y)
     dataset.grams = String(grams)
-    dataset.hits = String(this.effects?.hits ?? 0)
+    dataset.hits = String(this.activeShift.frame.hits ?? 0)
     const c = this.surface.context
     if (phase === 'finished' || phase === 'melted') {
       this.controls.clear()
@@ -374,7 +376,7 @@ class Flight extends Phaser.Scene {
       }
     }
     this.drawWorld()
-    if (phase === 'running') hud(c, route, state, this.night)
+    if (phase === 'running') hud(c, route, this.activeShift)
     else if (phase === 'ready') {
       ready(c, route, this.night)
       if (!this.panel) {

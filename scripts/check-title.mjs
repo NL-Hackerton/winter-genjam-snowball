@@ -23,6 +23,7 @@ export async function checkTitle(page, canvas) {
   const theme = design.match(/^> (Theme: .+)$/m)[1]
   assert.equal((await readFile('itch/page.md', 'utf8')).split('\n')[0], theme)
   assert.equal((await menu(canvas)).split('\n')[1], theme)
+  assert.ok((await menu(canvas)).includes('Serve 2 of 3 orders to win. Grams left = score.'))
   assert.doesNotMatch(await menu(canvas), /Night Shift/)
   const clip = await canvas.boundingBox()
   const plume = { ...clip, width: 210, y: clip.y + 320, height: 90 }
