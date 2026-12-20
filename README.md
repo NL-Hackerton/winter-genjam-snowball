@@ -28,7 +28,7 @@ Explore the [Sessions tab][sessions], [M4 plan][m4-plan] and [delivery plan][del
 | [M1 · Prototype][m1] | With the [original flight rules][89cef12], the [flat-course bots][93e0203] delivered 34.75 g and 40.27 g. After the [play check](docs/playtest.md#m1-flat-flight), we [kept the tuning][d3c9853] and started building courses. | [Flight budget][budget] · [Go/no-go][go] · [#1][i1] [#2][i2] [#3][i3] [#4][i4] |
 | [M2 · Core loop][m2] | We [built three routes][ec4eacc]. An [earlier draft and wider first pipe][48c8501] took the Foundry beginner bot from a melt to [21.26 g served](docs/DESIGN.md#foundry-review-measurements). | [Routes][routes] · [Review fixes][foundry] · [#5][i5] [#6][i6] [#7][i7] [#8][i8] [#9][i9] [#10][i10] |
 | [M3 · Juice and audio][m3] | We drew the [soda fountain][4724557] in code and paired [steam and hit-stop][5ac6ef7] with a [skillet hiss][8d3aa1f]. See the [impact captures](docs/issues/3.2.md#visual-review). | [Art][art] · [Impact][impact] · [Sound][sound] · [#11][i11] [#12][i12] [#13][i13] |
-| [M4 · Ship][m4] | We added [Night Shift][2213db1] and [ghosts][3573374]. [PR #20][pr20] brought the [title][58aa030] and a [review][review] that caught a reload bug. The [fix][844cffa] saves mute and ghost settings. [PR #21][pr21] added the [itch assets][10466ae]. | [Title][title] · [Fix session][fix] · [Recheck][recheck] · [Captures][captures] · [History][history] · [#14][i14] [#15][i15] [#16][i16] [#17][i17] [#18][i18] [#19][i19] |
+| [M4 · Ship][m4] | We added [Night Shift][2213db1] and [ghosts][3573374]. [PR #20][pr20] brought the [title][58aa030] and a [review][review] that caught a reload bug. The [fix][844cffa] saves mute and ghost settings. [PR #21][pr21] added the [itch assets][10466ae]. We [verified the upload](docs/issues/4.6.md) from a fresh extraction. | [Title][title] · [Fix session][fix] · [Recheck][recheck] · [Captures][captures] · [History][history] · [Package][package] · [#14][i14] [#15][i15] [#16][i16] [#17][i17] [#18][i18] [#19][i19] |
 
 **Session attribution.** The maintainer used pylon outside Codex to make the first 20 commits. Those development sessions appear in the [Sessions tab][sessions] without links on the commits. Starting with commit 21 ([#16][i16]), each Codex session commits its own work with pylon. The [title commit][58aa030] links directly to its session.
 
@@ -51,17 +51,18 @@ The build checks types and enforces an 8 MiB limit on `dist/`. The browser suite
 
 ### Package and preview
 
-From the same checkout, create a fresh ZIP with `index.html` at the root. Extract it under a nested path to check that the game loads away from the server root.
+Run `npm run package:itch` from the same checkout. It rebuilds the game, creates a ZIP with `index.html` at the root and compares a fresh extraction byte for byte with `dist/`. Chromium then plays the Diner opening from that extraction under a nested path. On success the command prints the size and SHA-256 and writes `dist-zip/a-snowball-in-hell-web.zip`.
+
+For a manual preview, serve a fresh extraction locally.
 
 ```sh
-(cd dist && zip -r ../snowball.zip .)
 preview=$(mktemp -d)
 mkdir -p "$preview/itch/uploads/snowball"
-unzip snowball.zip -d "$preview/itch/uploads/snowball"
+unzip dist-zip/a-snowball-in-hell-web.zip -d "$preview/itch/uploads/snowball"
 python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 ```
 
-Open [the extracted game](http://127.0.0.1:8000/itch/uploads/snowball/). Press Space once to reach the Diner, then hold and release Space to fly. Stop the server with Ctrl+C. The [release checks](docs/issues/4.6.md) cover the final upload.
+Open [the extracted game](http://127.0.0.1:8000/itch/uploads/snowball/). Press Space once to reach the Diner, then hold and release Space to fly. Stop the server with Ctrl+C. The maintainer uploads the [verified ZIP](docs/issues/4.6.md) and the separate [page assets](itch/) to itch.io.
 
 ## Credits
 
@@ -133,3 +134,4 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [fix]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29404-2611-7661-aa05-1c3395db39bc
 [captures]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2940a-9acf-7a53-ad3f-0b4a9a7f2e65
 [history]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29410-c0d6-73b3-90be-539d5c624455
+[package]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29417-1129-7d93-9cff-0f5e992e832c

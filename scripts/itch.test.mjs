@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { titleLines } from '../src/art/title'
+import { checkArchiveAssets } from './check-itch.mjs'
 
 test('the itch opening line matches the title, design and README verbatim', () => {
   const [opening] = readFileSync('itch/page.md', 'utf8').split(/\r?\n/)
@@ -28,4 +29,16 @@ test('the refill clip has a 640×360 GIF89a logical screen', () => {
   const gif = readFileSync('itch/refill.gif')
   expect(gif.toString('latin1', 0, 6)).toBe('GIF89a')
   expect([gif.readUInt16LE(6), gif.readUInt16LE(8)]).toEqual([640, 360])
+})
+
+test('the upload contains the root page and exactly its relative local assets', () => {
+  const files = ['index.html', 'assets/game.js', 'assets/game.css']
+  const urls = ['./assets/game.js', './assets/game.css']
+  checkArchiveAssets(files, urls)
+  expect(() => checkArchiveAssets(files.slice(1), urls)).toThrow()
+  expect(() => checkArchiveAssets(files.slice(0, 2), urls)).toThrow()
+  expect(() => checkArchiveAssets([...files, 'cover.png'], urls)).toThrow()
+  for (const prefix of ['/', '../', '//host/', 'https://host/']) {
+    expect(() => checkArchiveAssets(files, [prefix + 'assets/game.js', urls[1]])).toThrow(/relative/)
+  }
 })
