@@ -62,11 +62,45 @@ const strokes: Record<string, string> = {
   '+': 'M0 6H8M4 2V10', '-': 'M0 6H8', '%': 'M0 12L8 0M1 1V3M7 9V11', '/': 'M0 12L8 0', '·': 'M4 5V7',
   '&': 'M8 12L2 5Q-1 0 4 0Q9 0 4 5L1 7Q-2 12 3 12Q6 12 8 6',
   '[': 'M6 0H2V12H6', ']': 'M2 0H6V12H2', '×': 'M1 3L7 9M7 3L1 9',
+  // Mixed-case copy on the title uses the same stroke grid as the capitals.
+  a: 'M1 5Q7 2 7 7V12M7 8Q0 6 0 10Q0 14 7 11', b: 'M0 0V12M0 5Q7 2 7 8T0 11',
+  c: 'M7 5Q0 2 0 8T7 11', d: 'M7 0V12M7 5Q0 2 0 8T7 11',
+  e: 'M0 8H7Q7 4 3.5 4T0 8Q0 14 7 11', f: 'M7 0Q2 -1 2 4V12M0 5H6',
+  g: 'M7 5Q0 2 0 8T7 11M7 4V12Q7 17 1 15', h: 'M0 0V12M0 6Q7 1 7 7V12',
+  i: 'M1 4V12M1 0V.3', l: 'M1 0V12', m: 'M0 12V4M0 6Q5 1 5 7V12M5 6Q10 1 10 7V12',
+  n: 'M0 12V4M0 6Q7 1 7 7V12', o: 'M0 8Q0 4 3.5 4T7 8T3.5 12T0 8',
+  r: 'M0 12V4M0 7Q2 4 5 4', s: 'M6 5Q5 4 3 4Q0 4 0 6T3 8Q6 8 6 10T3 12Q1 12 0 11',
+  u: 'M0 4V9Q0 15 7 10M7 4V12', w: 'M0 4L2 12L5 6L8 12L10 4',
+  y: 'M0 4L4 12M8 4L2 16', ':': 'M1 5V5.3M1 11V11.3', ',': 'M2 11L1 14',
+  "'": 'M2 0L1 3', '.': 'M1 11V11.3',
 }
+
 const letters = new Map<string, Path2D>()
 
 export function labelWidth(text: string, size: number, bold = false) {
   return (text.length * (bold ? 14 : 12) - 2) * size / 12
+}
+
+function glyph(c: Pen, char: string) {
+  if (char === ' ') return
+  if (!strokes[char]) throw new Error(`Missing glyph ${char}`)
+  if (!letters.has(char)) letters.set(char, new Path2D(strokes[char]))
+  c.stroke(letters.get(char)!)
+}
+
+export function copyLine(c: Pen, text: string, y: number, color: string) {
+  const advances: number[] = [...text].map(ch => "il:,.'".includes(ch) ? 5 : 'mw'.includes(ch) ? 14 : ch === ' ' ? 7 : 11)
+  c.save()
+  const scale = 1.72
+  c.translate(480 - advances.reduce((a, b) => a + b) * scale / 2, y - 6 * scale)
+  c.scale(scale, scale)
+  c.lineWidth = 1.8
+  c.strokeStyle = color
+  for (const [i, ch] of [...text].entries()) {
+    glyph(c, ch)
+    c.translate(advances[i], 0)
+  }
+  c.restore()
 }
 
 export function label(c: Pen, text: string, x: number, y: number, size: number, color: string, bold = false) {
@@ -79,11 +113,7 @@ export function label(c: Pen, text: string, x: number, y: number, size: number, 
   c.strokeStyle = color
   c.translate(bold ? 2 : 1, 0)
   for (const char of text.toUpperCase()) {
-    if (char !== ' ') {
-      if (!strokes[char]) throw new Error(`Missing glyph ${char}`)
-      if (!letters.has(char)) letters.set(char, new Path2D(strokes[char]))
-      c.stroke(letters.get(char)!)
-    }
+    glyph(c, char)
     c.translate(bold ? 14 : 12, 0)
   }
   c.restore()

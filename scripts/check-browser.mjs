@@ -7,6 +7,7 @@ import { checkAudio, observeAudio } from './check-audio.mjs'
 import { checkControls, checkRestarts } from './check-controls.mjs'
 import { checkGhost } from './check-ghost.mjs'
 import { advanceActive, checkImpact } from './check-impact.mjs'
+import { checkFrames, checkTitle } from './check-title.mjs'
 import { checkNight } from './check-night.mjs'
 
 // Check the composited frame, including anything that might obscure the ball.
@@ -45,7 +46,7 @@ try {
     args: process.env.CHROMIUM_SINGLE_PROCESS ? ['--single-process'] : [],
   })
   try {
-    const page = await browser.newPage({ hasTouch: true })
+    const page = await browser.newPage({ hasTouch: true, viewport: { width: 1280, height: 960 } })
     const url = server.resolvedUrls.local[0]
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
@@ -61,7 +62,7 @@ try {
 
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
     await page.addInitScript(observeAudio)
-    await page.setContent(`<iframe width="960" height="540" src="${url}"></iframe>`)
+    await page.setContent(`<iframe allowfullscreen width="960" height="540" src="${url}"></iframe>`)
     const iframe = page.frameLocator('iframe')
     const canvas = iframe.locator('canvas[data-tick]')
     await canvas.waitFor({ timeout: 10000 })
@@ -77,8 +78,9 @@ try {
       assert.deepEqual([clip.width, clip.height], [960, 540])
       return page.screenshot({ clip, path: `docs/captures/${issue}/${name}.png` })
     }
-    await capture('diner')
+    await checkTitle(page, canvas)
     await checkAudio(page, canvas, capture)
+    await capture('diner')
     await checkImpact(page, canvas, capture)
     const flight = () => canvas.evaluate(({ dataset }) => ({
       tick: Number(dataset.tick), y: Number(dataset.y), grams: Number(dataset.grams),
@@ -195,10 +197,11 @@ try {
     await checkRestarts(page, canvas)
     // Reproduce the original 3.1 captures and tick timings without particles or hit-stop.
     const reload = async () => {
-      await page.setContent(`<iframe width="960" height="540" src="${url}?effects=off"></iframe>`)
+      await page.setContent(`<iframe allowfullscreen width="960" height="540" src="${url}?effects=off"></iframe>`)
       await canvas.waitFor({ timeout: 10000 })
     }
     await reload()
+    await canvas.press('Space')
     await checkReady(1)
     await flyTrace('diner-recovery', { captureTick: 807 })
     assert.match(await result(), /Served · 62 g/)
@@ -234,7 +237,7 @@ try {
     // Start with a locked profile so the earlier win cannot mask a missing loss unlock.
     await canvas.evaluate(() => localStorage.clear())
     await reload()
-    await openTitle()
+    await canvas.focus()
     assert.doesNotMatch(await result(), /Night Shift/)
     await page.keyboard.press('Space')
     for (let order = 1; order <= 3; order++) {
@@ -256,10 +259,11 @@ try {
     await capture('loss')
     console.log('Retry and double activation verified, 42 + 0 + 56 = 98 g WIN, 0 g LOSS')
     console.log('Seven 960×540 views saved to docs/captures/3.1/')
-    await checkNight(page, canvas, reload)
+    await checkNight(page, canvas, reload, capture)
+    await checkFrames(page, canvas, url)
     await checkGhost(page, canvas, reload, flyTrace, serving)
 
-    await page.setContent(`<iframe width="960" height="540" src="${url}?tune"></iframe>`)
+    await page.setContent(`<iframe allowfullscreen width="960" height="540" src="${url}?tune"></iframe>`)
     await canvas.waitFor({ timeout: 10000 })
     const form = iframe.locator('#tuning')
     const readings = () => form.locator('output').allTextContents()

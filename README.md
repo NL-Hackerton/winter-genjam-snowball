@@ -5,7 +5,7 @@ Every change is committed with [pylon](https://hypolayer.com/pylon), so the agen
 
 ## How this was built
 
-Follow the [brainstorm](docs/brainstorm.md), [selection and second review](docs/DESIGN.md#decision-log), [milestones](docs/PLAN.md) and [release plan](docs/PLAN.md#release-plan). The [flat prototype](https://github.com/NL-Hackerton/winter-genjam-snowball/commit/3cfc4d3fdd2d1ffda757612e92992495187358d1) and [flight rules](https://github.com/NL-Hackerton/winter-genjam-snowball/commit/89cef126f856682906a06f0c3f369a254d92ec81) are in place. Public session links are pending the [M1 hypolayer check](docs/PLAN.md#end-of-m1--public-session-check).
+Follow the [brainstorm](docs/brainstorm.md), [selection and second review](docs/DESIGN.md#decision-log), [milestones](docs/PLAN.md) and [release plan](docs/PLAN.md#release-plan). The [flat prototype](https://github.com/NL-Hackerton/winter-genjam-snowball/commit/3cfc4d3fdd2d1ffda757612e92992495187358d1) and [flight rules](https://github.com/NL-Hackerton/winter-genjam-snowball/commit/89cef126f856682906a06f0c3f369a254d92ec81) are in place. See the [public sessions](https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions) and the [M4 release plan](https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/plans/m4-ship).
 
 From a clean checkout with Node 26.14.0 and npm 11.21.3, run `npm ci`, `npm test` and `npm run build`. The static build goes to `dist/`. For the nested iframe check, install Chromium with `npx playwright install chromium` and run `npm run test:browser`.
 
@@ -13,7 +13,11 @@ To use the [M1 tuning harness](docs/issues/1.3.md), run `npm run dev` and append
 
 Both [flat flight bots](docs/PLAN.md#m1-prototype) passed with the original tuning. Run `npm test -- src/sim/bots.test.ts --silent=false` to print the measurements and verify the [saved traces](docs/traces/). The [maintainer play check](docs/playtest.md#m1-flat-flight) supported the [M1 GO for B](docs/PLAN.md#day-one-gono-go). Fresh-player sessions are planned for the end of M2.
 
-Normal play starts on the Diner. Run `npm test -- src/sim/routes.test.ts --silent=false` to reproduce the [M2 route checks](docs/PLAN.md#m2-core-loop), including the [Diner recovery](docs/traces/diner-recovery.json) and both Banquet finishes ([low](docs/traces/banquet-low.json), [high](docs/traces/banquet-high.json)). Each saved route trace includes the practiced bot’s height targets and one input per tick.
+The [title screen](docs/issues/4.3.md) opens with the [itch page text](docs/itch.md). Tap Start or press Space to open the Diner, then press again to launch. M toggles sound, G toggles the ghost and F toggles fullscreen on the title where available. After all three orders, choose Night Shift with N or tap its button. The [issue #16 session](https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a293fa-c264-7390-b220-a4c60f814804) covers the title and [nested iframe checks](scripts/check-title.mjs).
+
+The [PR #20 review and fix](https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29404-2611-7661-aa05-1c3395db39bc) added [preference storage](src/preferences.ts). Sound and ghost settings survive reloads when the iframe allows local storage. If storage is blocked, they last until reload.
+
+Run `npm test -- src/sim/routes.test.ts --silent=false` to reproduce the [M2 route checks](docs/PLAN.md#m2-core-loop), including the [Diner recovery](docs/traces/diner-recovery.json) and both Banquet finishes ([low](docs/traces/banquet-low.json), [high](docs/traces/banquet-high.json)). Each saved route trace includes the practiced bot’s height targets and one input per tick.
 
 Only Next and Finish [settle an order](docs/issues/2.4.md). Run `npm run test:browser` to replay the three orders and verify that the receipt totals 98 g even after a retry and double-clicks.
 

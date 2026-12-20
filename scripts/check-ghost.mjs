@@ -5,7 +5,7 @@ export async function checkGhost(page, canvas, reload, flyTrace, serving) {
   const { keyboard, clock } = page
   const load = async () => {
     await reload()
-    await canvas.focus()
+    await canvas.press('Space')
     await clock.fastForward(50)
   }
   const retry = async () => {
@@ -62,9 +62,15 @@ export async function checkGhost(page, canvas, reload, flyTrace, serving) {
     }
   })
   await load()
+  // Preference writes must also work in memory when the iframe blocks storage.
+  await keyboard.press('m')
+  await keyboard.press('g')
   assert.ok((await path()).equals(empty))
+  assert.equal(await canvas.evaluate(() => window.audioStats().loops), 0)
   await flyTrace('diner-recovery', {})
   await retry()
+  assert.ok((await path()).equals(empty), 'Ghost setting lost on retry')
+  await keyboard.press('g')
   assert.ok((await path()).equals(visible), 'Missing memory-only ghost')
   console.log('Diner ghost reloaded, 451 samples, identical 42 g with ghost on/off, blocked storage retry passed')
 }

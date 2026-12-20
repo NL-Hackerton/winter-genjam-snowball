@@ -36,7 +36,7 @@ class FlightInput {
 }
 
 export function bindControls(scene: Phaser.Scene, actions: {
-  press: (point?: Point) => boolean
+  press: (point?: Point) => boolean | (() => void)
   touchEnd: () => void
   shortcut: (code: string) => void
   pause: () => void
@@ -47,6 +47,7 @@ export function bindControls(scene: Phaser.Scene, actions: {
   const { signal } = controller
   let pointer: number | undefined
   let menuClick = false
+  let onRelease: (() => void) | undefined
   canvas.tabIndex = -1
 
   function releasePointer(cancel: boolean) {
@@ -54,6 +55,9 @@ export function bindControls(scene: Phaser.Scene, actions: {
     if (canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer)
     pointer = undefined
     input.release('pointer', cancel)
+    const activate = onRelease
+    onRelease = undefined
+    if (!cancel) activate?.()
   }
 
   function clear() {
@@ -65,7 +69,7 @@ export function bindControls(scene: Phaser.Scene, actions: {
     if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
     if (event.code === 'Space') {
       event.preventDefault()
-      if (actions.press()) input.press('space')
+      if (actions.press() === true) input.press('space')
     } else {
       actions.shortcut(event.code)
     }
@@ -77,7 +81,10 @@ export function bindControls(scene: Phaser.Scene, actions: {
   function press(event: MouseEvent) {
     canvas.focus()
     const point = scene.scale.transformXY(event.pageX, event.pageY, { x: 0, y: 0 })
-    menuClick = !actions.press(point)
+    const action = actions.press(point)
+    // Touch grants fullscreen activation on pointerup. Cancellation discards it.
+    if (typeof action === 'function') onRelease = action
+    menuClick = action !== true
     if (!menuClick) input.press('pointer')
   }
 

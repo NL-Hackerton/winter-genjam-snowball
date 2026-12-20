@@ -9,7 +9,8 @@ import { createSink } from './audio/synth'
 import { bindControls, type Point } from './controls'
 import { readCampaignGhost, saveCampaignGhost } from './ghostStorage'
 import { readNightBest, saveNightBest } from './nightStorage'
-import { showMenu, type MenuAction, type Screen } from './results'
+import { readPreference, savePreference } from './preferences'
+import { showMenu, showTitle, type MenuAction, type Screen } from './results'
 import { receipt, resolveResult, startShift } from './sim/campaign'
 import { HIT_STOP_MS, MAX_FRAME_MS, PAUSE_GAP_MS, RESULT_GUARD_MS, SERVE_MS } from './sim/constants'
 import { recordGhost } from './sim/ghost'
@@ -26,7 +27,7 @@ class Flight extends Phaser.Scene {
   private campaignGhosts = campaign.map(route => tuningMode ? undefined : readCampaignGhost(route))
   private shift = startShift(this.campaignGhosts.map(ghost => ghost?.served ?? 0))
   private replay?: ReturnType<typeof recordGhost>
-  private showGhost = true
+  private showGhost = readPreference('showGhost')
   private night?: NightShift
   private nightBest = tuningMode ? undefined : readNightBest()
   private menu?: ReturnType<typeof showMenu>
@@ -35,11 +36,13 @@ class Flight extends Phaser.Scene {
   private resumedAt?: number
   private resultAt?: number
   private animatingResult = false
+  private titleTime = 0
+  private fullscreenDenied = false
   private surface!: Phaser.Textures.CanvasTexture
   private bars = campaign.map(route => backBar(route.number))
   private bar = this.bars[0]
   private effects?: FlightEffects
-  private audio = new Soundtrack(createSink())
+  private audio = new Soundtrack(createSink(), readPreference('muted'))
 
   private get route() {
     return tuningMode ? flat : this.night?.route ?? campaign[this.shift.portions.length]
@@ -84,7 +87,9 @@ class Flight extends Phaser.Scene {
       shortcut: code => {
         if (code === 'KeyM') return this.toggleMute()
         this.audio.gesture()
-        if (code === 'KeyG' && !tuningMode) {
+        if (code === 'KeyF' && this.menu?.screen === 'title') {
+          void this.toggleFullscreen()
+        } else if (code === 'KeyG' && !tuningMode) {
           this.toggleGhost()
         } else if (code === 'Escape') {
           if (this.menu?.primary === 'resume') this.choose('resume')
@@ -99,16 +104,30 @@ class Flight extends Phaser.Scene {
         }
       },
     })
-    this.drawReady()
+    if (tuningMode) this.drawReady()
+    else this.openMenu('title')
+  }
+
+  private async toggleFullscreen() {
+    // Use the promise directly so a denied request never escapes as a page error.
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else if (document.fullscreenEnabled) await this.game.canvas.parentElement!.requestFullscreen()
+      this.fullscreenDenied = false
+    } catch {
+      this.fullscreenDenied = true
+    }
   }
 
   private press(point?: Point) {
-    if (point && contains(mute, point)) {
+    const action = point ? this.menu?.actionAt(point) : this.menu?.primary
+    const title = this.menu?.screen === 'title'
+    if (action === 'mute' || (point && !title && contains(mute, point))) {
       this.toggleMute()
       return false
     }
     this.audio.gesture()
-    if (point && this.canTapGhost && contains(pause, point)) {
+    if (action === 'ghost' || (point && this.canTapGhost && contains(pause, point))) {
       this.toggleGhost()
       return false
     }
@@ -116,7 +135,7 @@ class Flight extends Phaser.Scene {
       if (!point && this.resultAt !== undefined && performance.now() - this.resultAt < RESULT_GUARD_MS) {
         return false
       }
-      const action = point ? this.menu.actionAt(point) : this.menu.primary
+      if (action === 'fullscreen') return () => { void this.toggleFullscreen() }
       if (action) this.choose(action)
       return false
     }
@@ -143,33 +162,49 @@ class Flight extends Phaser.Scene {
 
   private toggleMute() {
     this.audio.toggleMute()
+    savePreference('muted', this.audio.muted)
     if (this.menu) this.openMenu(this.menu.screen)
     else this.drawOrder()
   }
 
   private get canTapGhost() {
-    return !tuningMode && (!!this.menu || this.activeShift.frame.order.phase === 'ready')
+    return !tuningMode && this.menu?.screen !== 'title' && (!!this.menu || this.activeShift.frame.order.phase === 'ready')
   }
 
   private toggleGhost() {
     this.showGhost = !this.showGhost
+    savePreference('showGhost', this.showGhost)
     if (this.menu) this.openMenu(this.menu.screen)
     else this.drawOrder()
   }
 
   private refresh() {
-    soundButton(this.surface.context, this.audio.muted)
+    if (this.menu?.screen !== 'title') soundButton(this.surface.context, this.audio.muted)
     if (this.canTapGhost) ghostButton(this.surface.context, this.showGhost)
     this.surface.refresh()
   }
 
   private openMenu(screen: Screen) {
     const c = this.surface.context
+    if (screen === 'title') {
+      if (this.menu?.screen !== 'title') {
+        this.titleTime = 0
+        this.game.canvas.dataset.tick = '0'
+      }
+      c.drawImage(this.bars[0], 0, 0)
+      const fullscreen = document.fullscreenElement ? 'on'
+        : document.fullscreenEnabled && !this.fullscreenDenied ? 'off' : 'unavailable'
+      const menu = showTitle(c, this.titleTime, !!this.nightBest, this.audio.muted, this.showGhost, fullscreen)
+      return this.display(menu)
+    }
     if (screen === 'pause' || this.resultAt !== undefined) this.drawWorld()
     else c.drawImage(this.bar, 0, 0)
     const progress = this.resultAt === undefined ? 1 : Math.min(1, (performance.now() - this.resultAt) / SERVE_MS)
     this.animatingResult = progress < 1
-    const menu = showMenu(c, this.shift, screen, this.nightBest, this.night, progress)
+    this.display(showMenu(c, this.shift, screen, this.nightBest, this.night, progress))
+  }
+
+  private display(menu: ReturnType<typeof showMenu>) {
     if (menu.description !== this.menu?.description) this.game.canvas.setAttribute('aria-label', menu.description)
     this.menu = menu
     this.refresh()
@@ -240,6 +275,10 @@ class Flight extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    if (this.menu?.screen === 'title') {
+      this.titleTime += Math.min(delta, MAX_FRAME_MS) / 1000
+      return this.openMenu('title')
+    }
     const active = this.activeShift
     const { phase } = active.frame.order
     if (phase === 'melted' || phase === 'finished') {

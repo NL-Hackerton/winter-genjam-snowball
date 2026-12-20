@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { untilResult } from './frames.mjs'
 
-export async function checkNight(page, canvas, reload) {
+export async function checkNight(page, canvas, reload, capture) {
   const { keyboard, clock } = page
   const menu = () => canvas.getAttribute('aria-label')
   const tap = (x, y) => canvas.tap({ position: { x, y } })
@@ -74,12 +74,10 @@ export async function checkNight(page, canvas, reload) {
   assert.match(await menu(), /Start.*Night Shift/s)
 
   await reload()
-  await canvas.click()
-  await clock.fastForward(100)
-  await keyboard.press('Escape')
-  await keyboard.press('t')
+  await clock.runFor(250)
   assert.match(await menu(), /Start.*Night Shift/s)
-  await tap(480, 344)
+  await capture('title-night', '4.3')
+  await tap(480, 368)
   await melt()
   assert.ok((await menu()).includes(`Streak 0 · 0 g\nBest 1 · ${grams} g`))
   console.log(`Night shift banked ${grams} g, carried ${carry} g. Practice, new shift, title and reload passed.`)

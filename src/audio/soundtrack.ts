@@ -20,9 +20,8 @@ export class Soundtrack {
   private pulse?: { stop(): void }
   private mode?: 'thrust' | 'low'
   private nextPulse = 0
-  muted = false
 
-  constructor(private sink: AudioSink) {}
+  constructor(private sink: AudioSink, public muted = false) {}
 
   setSuspended(suspended: boolean) {
     if (this.suspended === suspended) return

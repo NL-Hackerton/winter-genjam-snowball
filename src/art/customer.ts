@@ -25,7 +25,7 @@ function glass(c: Pen, served?: number) {
 }
 
 // A spoon-tapping imp, a goggled smith and the host of the Banquet.
-export function customer(c: Pen, order: number, x: number, y: number, scale: number, served?: number) {
+export function customer(c: Pen, order: number, x: number, y: number, scale: number, served?: number, spoonAngle = 0) {
   c.save()
   c.translate(x, y)
   c.scale(scale, scale)
@@ -78,7 +78,11 @@ export function customer(c: Pen, order: number, x: number, y: number, scale: num
     path(c, 'M-11 32L-60 14L-56 57L-8 42L39 61L47 13Z', plum)
     dot(c, -8, 36, 10, cream)
   }
-  // Spoon and clenched hand.
+  // Pivot the spoon about the clenched hand.
+  c.save()
+  c.translate(76, 39)
+  c.rotate(spoonAngle)
+  c.translate(-76, -39)
   path(c, 'M70 56L94 -14', '', plum, 13)
   path(c, 'M70 56L94 -14', '', cream, 6)
   c.save()
@@ -87,6 +91,7 @@ export function customer(c: Pen, order: number, x: number, y: number, scale: num
   dot(c, 0, 0, 17, plum, 24)
   dot(c, 0, 0, 12, cream, 19)
   dot(c, 2, -2, 7, mint, 12)
+  c.restore()
   c.restore()
   dot(c, 76, 39, 22, plum)
   dot(c, 76, 39, 16, skin)

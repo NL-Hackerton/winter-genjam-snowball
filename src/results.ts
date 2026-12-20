@@ -1,6 +1,7 @@
 import { delivery } from './art/customer'
 import { button, contains, type Button } from './art/hud'
 import { box, cream, fire, headline, label, labelWidth, mint, path, peach, plum, star, type Pen } from './art/ink'
+import { setting, titleArt, titleLines } from './art/title'
 import type { Point } from './controls'
 import { orderResult, portion, receipt, type Shift } from './sim/campaign'
 import type { NightScore, NightShift } from './sim/night'
@@ -70,7 +71,7 @@ function drawNightReceipt(c: Pen, night: NightShift, best: NightScore) {
   return lines
 }
 
-export function showMenu(c: Pen, shift: Shift, screen: Screen, best?: NightScore, night?: NightShift, progress = 1) {
+export function showMenu(c: Pen, shift: Shift, screen: 'pause' | 'result', best?: NightScore, night?: NightShift, progress = 1) {
   const bill = night ? undefined : receipt(shift)
   const result = orderResult(shift)
   const actions: (Button & { action: MenuAction })[] = []
@@ -107,11 +108,6 @@ export function showMenu(c: Pen, shift: Shift, screen: Screen, best?: NightScore
         add('retry', 'Retry [R]', 384, 342, 176)
         add('title', 'Title [T]', 576, 342, 176)
       }
-    } else if (screen === 'title') {
-      lines = ['A Snowball in Hell']
-      headline(c, lines[0], 480, 219, 20, fire)
-      add('again', 'Start [Space]', 480, best ? 278 : 316, 252)
-      if (best) add('night', 'Night Shift [N]', 480, 344, 252)
     } else if (night?.status === 'caught') {
       const grams = portion(night.frame.order)!
       delivery(c, night.route.number, night.frame.order.y, grams, progress)
@@ -145,8 +141,35 @@ export function showMenu(c: Pen, shift: Shift, screen: Screen, best?: NightScore
     star(c, 480 + side * 284, longPaper ? 96 : 157, 8, cream)
   }
   for (const b of actions) button(c, b, b === actions[0] ? mint : peach, Math.min(14, (b.width - 24) / b.text.length))
+  return menu(screen, actions, lines)
+}
+
+type MenuButton = Button & { action: MenuAction | 'mute' | 'ghost' | 'fullscreen' }
+
+export function showTitle(c: Pen, time: number, unlocked: boolean, muted: boolean, ghost: boolean,
+  fullscreen: 'on' | 'off' | 'unavailable') {
+  titleArt(c, time)
+  const actions: MenuButton[] = [
+    { action: 'again', text: 'Start [Space]', x: 480, y: unlocked ? 298 : 331, width: 318, height: 60 },
+  ]
+  if (unlocked) actions.push({ action: 'night', text: 'Night Shift [N]', x: 480, y: 368, width: 318, height: 54 })
+  for (const b of actions) button(c, b, b.action === 'again' ? mint : peach, b.action === 'again' ? 20 : 17)
+  const toggles: MenuButton[] = [
+    { action: 'mute', text: muted ? 'Muted [M]' : 'Sound on [M]', x: 228, y: 30, width: 214, height: 44 },
+    { action: 'ghost', text: ghost ? 'Ghost on [G]' : 'Ghost off [G]', x: 462, y: 30, width: 214, height: 44 },
+    { action: 'fullscreen', text: fullscreen === 'on' ? 'Exit full [F]' : fullscreen === 'off'
+      ? 'Fullscreen [F]' : 'Window only', x: 714, y: 30, width: 250, height: 44 },
+  ]
+  setting(c, toggles[0], muted ? 'muted' : 'sound', muted ? peach : mint)
+  setting(c, toggles[1], 'ghost', ghost ? mint : peach)
+  setting(c, toggles[2], 'fullscreen', fullscreen === 'on' ? mint : peach)
+  return menu('title', [...actions, ...toggles], titleLines)
+}
+
+function menu(screen: Screen, actions: MenuButton[], lines: string[]) {
   return {
     screen,
+    actions,
     primary: actions[0].action,
     offers: (action: MenuAction) => actions.some(b => b.action === action),
     description: [...lines, ...actions.map(b => b.text)].join('\n'),

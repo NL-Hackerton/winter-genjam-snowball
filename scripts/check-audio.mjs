@@ -59,6 +59,12 @@ export async function checkAudio(page, canvas, capture) {
   assert.equal((await stats()).starts, 0)
   await canvas.focus()
   await keyboard.down('Space')
+  await clock.runFor(300)
+  assert.equal(await canvas.getAttribute('aria-label'), null)
+  assert.equal(await canvas.getAttribute('data-tick'), '0')
+  assert.equal((await stats()).starts, 1) // Only music until a fresh launch press.
+  await keyboard.up('Space')
+  await keyboard.down('Space')
   await clock.fastForward(100)
   const launch = await stats()
   assert.equal(launch.state, 'running')
@@ -92,7 +98,6 @@ export async function checkAudio(page, canvas, capture) {
   await clock.fastForward(50)
   assert.match(await canvas.getAttribute('aria-label'), /A Snowball in Hell/)
   assert.equal((await stats()).starts, launch.starts)
-  await capture('title', '3.3')
 
   await keyboard.press('Space')
   await keyboard.down('Space')
