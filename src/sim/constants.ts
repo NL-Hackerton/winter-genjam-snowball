@@ -15,6 +15,7 @@ export const PASSIVE_MELT = 0.65
 export const THRUST_MELT = 2.4
 export const DEFAULT_TUNING = { GRAVITY, THRUST, PASSIVE_MELT, THRUST_MELT }
 export type FlightTuning = Readonly<typeof DEFAULT_TUNING>
+export const DRAFT_LIFT = 960
 export const DRAFT_PACK = 8
 export const DRIFT_PICKUP = 25
 export const MASS_BASE = 0.55

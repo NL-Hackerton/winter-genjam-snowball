@@ -1,9 +1,9 @@
 import {
-  CEILING_Y, DEFAULT_TUNING, FLOOR_Y, HIT_DAMAGE, HIT_GRACE, KICK_SPEED, MASS_BASE, MASS_SCALE,
-  MAX_G, MAX_SPEED_Y, RADIUS_BASE, RADIUS_SCALE, SCROLL_SPEED,
+  CEILING_Y, DEFAULT_TUNING, DRAFT_LIFT, DRAFT_PACK, DRIFT_PICKUP, FLOOR_Y, HIT_DAMAGE, HIT_GRACE,
+  KICK_SPEED, MASS_BASE, MASS_SCALE, MAX_G, MAX_SPEED_Y, RADIUS_BASE, RADIUS_SCALE, SCROLL_SPEED,
   START_G, START_VY, START_Y, TICK_HZ, type FlightTuning,
 } from './constants'
-import { compileCourse, heatDirection, sectionKit, type Course } from './course'
+import { compileCourse, heatDirection, inDraft, sectionKit, touchesRect, type Course } from './course'
 
 export const order1 = {
   number: 1,
@@ -20,6 +20,7 @@ export interface OrderState {
   y: number
   vy: number
   grams: number
+  claimedDrifts?: readonly string[]
   nextHitTick: number
   hit: boolean
 }
@@ -39,21 +40,33 @@ export function step(
   state: OrderState, held: boolean, tuning: FlightTuning = DEFAULT_TUNING, course: Course = order1,
 ): OrderState {
   if (state.phase === 'finished' || state.phase === 'melted') return state
+  if (state.grams <= 0) return { ...state, phase: 'melted', grams: 0, hit: false }
   if (state.phase === 'ready' && !held) return state
 
+  const drafting = inDraft(course, state.distance, state.y)
   const mass = MASS_BASE + MASS_SCALE * (state.grams / START_G)
-  const ay = tuning.GRAVITY - (held ? tuning.THRUST / mass : 0)
+  const ay = tuning.GRAVITY - (held ? tuning.THRUST / mass : 0) - (drafting ? DRAFT_LIFT : 0)
   let vy = Math.max(-MAX_SPEED_Y, Math.min(MAX_SPEED_Y, state.vy + ay / TICK_HZ))
   let y = state.y + vy / TICK_HZ
   const tick = state.tick + 1
   const distance = Math.min(course.length, tick * SCROLL_SPEED / TICK_HZ)
-  const cost = (tuning.PASSIVE_MELT + (held ? tuning.THRUST_MELT : 0)) / TICK_HZ
-  let grams = Math.max(0, Math.min(MAX_G, state.grams - cost))
+  const melt = tuning.PASSIVE_MELT + (held ? tuning.THRUST_MELT : 0)
+  const change = ((drafting ? DRAFT_PACK : 0) - melt) / TICK_HZ
+  let grams = Math.max(0, Math.min(MAX_G, state.grams + change))
+  let claimedDrifts = state.claimedDrifts
   let nextHitTick = state.nextHitTick
   let hit = false
 
   if (grams > 0) {
-    const r = radius(grams)
+    let r = radius(grams)
+    for (const patch of course.regions) {
+      if (patch.kind !== 'drift' || claimedDrifts?.includes(patch.id)) continue
+      if (!touchesRect(distance, y, r, patch)) continue
+      claimedDrifts = [...(claimedDrifts ?? []), patch.id]
+      grams = Math.min(MAX_G, grams + DRIFT_PICKUP)
+      r = radius(grams)
+    }
+
     const top = CEILING_Y + r
     const bottom = FLOOR_Y - r
     const bound = y <= top ? 1 : y >= bottom ? -1 : 0
@@ -71,7 +84,7 @@ export function step(
   }
 
   const phase = grams === 0 ? 'melted' : distance === course.length ? 'finished' : 'running'
-  return { phase, tick, distance, y, vy, grams, nextHitTick, hit }
+  return { phase, tick, distance, y, vy, grams, claimedDrifts, nextHitTick, hit }
 }
 
 export interface Frame {

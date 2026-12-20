@@ -67,6 +67,12 @@ export function compileCourse(sequence: readonly Section[]) {
 
 export type Course = ReturnType<typeof compileCourse>
 
+export function inDraft(course: Course, x: number, y: number) {
+  // Half-open edges give a 400 px column exactly 120 ticks at 200 px/s.
+  return course.regions.some(rect => rect.kind === 'draft'
+    && x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)
+}
+
 export function touchesRect(x: number, y: number, radius: number, rect: Region) {
   const dx = Math.max(rect.left - x, 0, x - rect.right)
   const dy = Math.max(rect.top - y, 0, y - rect.bottom)
