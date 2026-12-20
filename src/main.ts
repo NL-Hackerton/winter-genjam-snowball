@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { customer } from './art/customer'
 import { FlightEffects } from './art/effects'
-import { backBar, course, ghostPath } from './art/fountain'
+import { backBar, course, ghostPath, lowLaneGuide } from './art/fountain'
 import { contains, ghostButton, hud, mute, pause, ready, retry, snowball, soundButton } from './art/hud'
 import { headline, plum } from './art/ink'
 import { Soundtrack } from './audio/soundtrack'
@@ -16,7 +16,7 @@ import { HIT_STOP_MS, MAX_FRAME_MS, PAUSE_GAP_MS, RESULT_GUARD_MS, SERVE_MS } fr
 import { recordGhost } from './sim/ghost'
 import { bestNight, finishNightLeg, nextNightLeg, practiceLast, startNight, type NightShift } from './sim/night'
 import { advanceFrame } from './sim/order'
-import { campaign, flat } from './sim/routes'
+import { banquet, campaign, flat } from './sim/routes'
 import { setupTuning } from './tuning'
 
 const params = new URLSearchParams(location.search)
@@ -27,6 +27,7 @@ class Flight extends Phaser.Scene {
   private campaignGhosts = campaign.map(route => tuningMode ? undefined : readCampaignGhost(route))
   private shift = startShift(this.campaignGhosts.map(ghost => ghost?.served ?? 0))
   private replay?: ReturnType<typeof recordGhost>
+  private retrying = false
   private showGhost = readPreference('showGhost')
   private night?: NightShift
   private nightBest = tuningMode ? undefined : readNightBest()
@@ -234,6 +235,7 @@ class Flight extends Phaser.Scene {
       this.openMenu('title')
       return
     }
+    this.retrying = action === 'retry'
     this.panel?.retry()
     if (action === 'retry') this.audio.retry()
     if (action === 'night') {
@@ -347,6 +349,7 @@ class Flight extends Phaser.Scene {
       c.translate(offset.x, offset.y)
     }
     course(c, this.bar, this.route, state)
+    if (this.route === banquet && !this.retrying && state.phase === 'running') lowLaneGuide(c, state.distance)
     if (this.showGhost && this.replay?.best && state.phase === 'running') {
       ghostPath(c, this.replay.best.samples, state.distance)
     }

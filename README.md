@@ -31,6 +31,7 @@ Explore the [Sessions tab][sessions], [M4 plan][m4-plan] and [delivery plan][del
 | [M3 · Juice and audio][m3] | We drew the [soda fountain][4724557] in code and paired [steam and hit-stop][5ac6ef7] with a [skillet hiss][8d3aa1f]. See the [impact captures](docs/issues/3.2.md#visual-review). | [Art][art] · [Impact][impact] · [Sound][sound] · [#11][i11] [#12][i12] [#13][i13] |
 | [M4 · Ship][m4] | We added [Night Shift][2213db1] and [ghosts][3573374]. [PR #20][pr20] brought the [title][58aa030] and a [review][review] that caught a reload bug. The [fix][844cffa] saves mute and ghost settings. [PR #21][pr21] added the [itch assets][10466ae]. We [verified the upload](docs/issues/4.6.md) from a fresh extraction. | [Title][title] · [Fix session][fix] · [Recheck][recheck] · [Captures][captures] · [History][history] · [Package][package] · [#14][i14] [#15][i15] [#16][i16] [#17][i17] [#18][i18] [#19][i19] |
 | [M4 · Walkthrough][m4] | After the [automated walkthrough](docs/playtest.md#2026-12-21--automated-ux-walkthrough), we [kept the best serving per order](docs/DESIGN.md#score-restart-and-ghost) across retries. See the [checks](docs/issues/pt-24.md). | [Retry session][retry] · [#24][i24] |
+| [M4 · Route tips][m4] | We [marked the first low lane](docs/issues/pt-25.md) and [eased the Banquet](docs/DESIGN.md#banquet-review-measurements). The beginner served 13.06 g and the practiced bot served 41.11 g. | [Route tips session][tips] · [#25][i25] |
 
 **Session attribution.** The maintainer used pylon outside Codex to make the first 20 commits. Those development sessions appear in the [Sessions tab][sessions] without links on the commits. Starting with commit 21 ([#16][i16]), each Codex session commits its own work with pylon. The [title commit][58aa030] links directly to its session.
 
@@ -107,6 +108,8 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [i18]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/18
 [i19]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/19
 [i24]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/24
+[i25]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/25
+[tips]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29444-c5fc-78f0-bbdd-62f2e6add836
 [retry]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2942c-09fd-7fd3-8854-99c89d363caa
 [1703c7f]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/1703c7f8499fa31845ac209e701bd81de012ed56
 [cbf8bd6]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/cbf8bd6b2c193d9fe3c31c24976c8562e3455730

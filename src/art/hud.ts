@@ -3,9 +3,9 @@ import { servedCount, type Shift } from '../sim/campaign'
 import { NIGHT_MIN_G, START_G } from '../sim/constants'
 import type { NightShift } from '../sim/night'
 import { radius, type OrderState } from '../sim/order'
-import { campaign, flat, type Route } from '../sim/routes'
+import { campaign, diner, flat, type Route } from '../sim/routes'
 import { ballX } from './fountain'
-import { box, cream, dot, fire, headline, label, mint, path, peach, plum, star, type Pen } from './ink'
+import { box, cream, dot, fire, headline, label, labelWidth, mint, path, peach, plum, star, type Pen } from './ink'
 
 export interface Button {
   x: number
@@ -141,6 +141,22 @@ export function hud(c: Pen, route: Route, shift: Shift | NightShift) {
 
 export const goal = ['Serve 2 of 3 orders to win.', 'Grams left = score.']
 
+const routeTips = [
+  'Coast low through mint drafts to grow',
+  'Release early under the striped heat',
+  'Low lane: grow in the draft under the table, then take the low gate',
+]
+
+function routeTip(c: Pen, route: Route) {
+  const tip = routeTips[route.number - 1]
+  const half = labelWidth(tip, 13) / 2
+  const y = route === diner ? 432 : 446
+  box(c, 480 - half - 36, y - 23, 2 * half + 72, route === diner ? 74 : 46, plum, 22)
+  for (const side of [-1, 1]) star(c, 480 + side * (half + 18), y, 9, mint)
+  label(c, tip, 480, y, 13, cream)
+  if (route === diner) label(c, 'Top and bottom edges are hot', 480, y + 28, 13, peach)
+}
+
 export function ready(c: Pen, route: Route, night?: NightShift) {
   headline(c, 'A Snowball in Hell', 480, 24, 16)
   for (const side of [-1, 1]) {
@@ -174,4 +190,5 @@ export function ready(c: Pen, route: Route, night?: NightShift) {
   }
   label(c, 'Hold to lift · Release to coast', x, night ? 381 : 338, 12, mint)
   c.restore()
+  if (!night && route !== flat) routeTip(c, route)
 }

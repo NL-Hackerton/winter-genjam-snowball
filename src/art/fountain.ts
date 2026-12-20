@@ -2,6 +2,7 @@ import { CEILING_Y, FLOOR_Y } from '../sim/constants'
 import type { Course } from '../sim/course'
 import { ghostY } from '../sim/ghost'
 import type { OrderState } from '../sim/order'
+import { banquet as banquetRoute, foundry as foundryRoute } from '../sim/routes'
 import { box, cream, dot, fire, label, mint, path, peach, plum, star, type Pen } from './ink'
 
 // Low-contrast silhouettes sit behind the opaque, striped collision shapes.
@@ -184,6 +185,11 @@ function heat(c: Pen, w: number, h: number, flames: boolean) {
       path(c, 'M5 0Q0 -23 22 -61Q20 -35 32 -31L39 -43Q53 -18 43 0Z', peach)
       c.restore()
     }
+  } else if (h < 64) {
+    // The shallow Banquet tables only have room for stripes and rivets.
+    stripes(c, 0, 0, w, 10)
+    stripes(c, 0, h - 10, w, 10)
+    for (let x = 15; x < w; x += 38) dot(c, x, h / 2, 3, peach)
   } else {
     for (let x = 34; x < w - 20; x += 38) {
       box(c, x, 28, 14, h - 56, plum, 7)
@@ -231,6 +237,25 @@ export function ghostPath(c: Pen, samples: readonly number[], distance: number) 
   c.restore()
 }
 
+const firstDraft = banquetRoute.regions.find(region => region.kind === 'draft')!
+
+export function lowLaneGuide(c: Pen, distance: number) {
+  const x = ballX + firstDraft.left - distance
+  if (x > 960 || x <= ballX) return
+  c.save()
+  c.translate(x, (firstDraft.top + firstDraft.bottom) / 2)
+  // Level out before the leading edge so the whole ball clears the table.
+  for (let i = 0; i <= 12; i++) {
+    const dx = -408 + i * 28
+    const t = Math.min(1, i / 10)
+    const dy = -150 * (1 - t * t * (3 - 2 * t))
+    dot(c, dx, dy, 8, plum)
+    dot(c, dx, dy, 5, mint)
+  }
+  path(c, 'M-47 -16L-21 0L-47 16Z', mint, plum, 5)
+  c.restore()
+}
+
 export function course(c: Pen, bar: HTMLCanvasElement, route: Course, state: OrderState) {
   const scroll = Math.floor(state.distance / 4) % bar.width
   c.drawImage(bar, -scroll, 0)
@@ -244,6 +269,8 @@ export function course(c: Pen, bar: HTMLCanvasElement, route: Course, state: Ord
   }
   for (const region of route.regions) {
     const { left, right, top, bottom, kind, id } = region
+    // Leave the smith and glass on a clear backdrop until launch.
+    if (state.phase === 'ready' && route === foundryRoute && kind === 'draft') continue
     const x = ballX + left - state.distance
     const w = right - left
     const h = bottom - top
