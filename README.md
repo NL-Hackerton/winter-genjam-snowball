@@ -18,9 +18,23 @@ Three devils ordered sundaes. Every puff that keeps you airborne costs a little 
 
 Finish all three orders to unlock **Night Shift**. On the campaign receipt, press **Space** or **N** for shuffled routes, or **R** to play the campaign again. The title shows your best streak in customers and grams. Your last serving carries over, with a minimum of 60 g. Melting or retrying ends the streak.
 
+## Release
+
+| Item | Details |
+| --- | --- |
+| Game | [A Snowball in Hell on itch.io](https://nlhackerton.itch.io/a-snowball-in-hell) |
+| Embed | 960×540 with itch.io’s fullscreen button and mobile-friendly flag enabled |
+| Uploaded ZIP | [`a-snowball-in-hell-web.zip`](docs/issues/pt-34.md#package) · 431,795 bytes |
+| SHA-256 | `905f85d25ce4f3a6cff0062ec5b4da7a334cb0002a73ec5634e6ee4bbe7b1ca6` |
+| Cover | [`cover.png`](itch/cover.png) |
+| Screenshots | [`diner-draft.png`](itch/diner-draft.png), [`banquet-split.png`](itch/banquet-split.png), [`receipt.png`](docs/captures/pt-34/receipt.png) |
+| Jam entry | [Winter GenJam 2026 on Hypolayer](https://git.hypolayer.com/jams/winter-genjam-2026) |
+
 ## How this was built
 
-Jump to the [commit map](#commit-session-and-issue-map) or explore the [M4 plan][m4-plan], its [planning session][planning] and the [delivery plan][delivery] on hypolayer. Use the [repository copy](docs/PLAN.md) for links to individual issue notes, [build verification](docs/issues/4.5.md) and the [release checklist](docs/PLAN.md#release-plan).
+See the [commit map](#commit-session-and-issue-map) and the comments on issues [#1][i1] through [#15][i15] that pair early sessions with their commits.
+
+Explore the [M4 plan][m4-plan], its [planning session][planning] and the [delivery plan][delivery] on hypolayer. Use the [repository copy](docs/PLAN.md) for links to individual issue notes, [build verification](docs/issues/4.5.md) and the [release checklist](docs/PLAN.md#release-plan).
 
 | Stage | Decision and evidence |
 | --- | --- |
@@ -36,17 +50,17 @@ Jump to the [commit map](#commit-session-and-issue-map) or explore the [M4 plan]
 
 ### Commit, session and issue map
 
-All [Codex CLI sessions][sessions] are public. Before [PR #20][pr20], the maintainer ran `pylon commit` after each session. Those commit pages have no session link. Comments on issues [#1][i1] through [#15][i15] record the pairings.
+All [Codex CLI sessions][sessions] are public. Before [PR #20][pr20], the maintainer ran `pylon commit` after each session. Those commit pages have no session link. The Issue column links directly to the pairing comments for #1–#15.
 
 Starting with the [title screen][58aa030], each session ran `pylon commit` itself. Each development commit now links directly to its session.
 
 Hypolayer created the merges. Their rows link the PR review or, when there was no review, the work being merged. The [PR #20 merge page][d7010b6] also lists the [#17 session][captures], which began after the merge. A dash means no corresponding session, issue or PR.
 
-Main through [PR #33][pr33], oldest first, followed by the current branch.
+The map covers all 42 commits on main through [PR #36][pr36], oldest first. The final row identifies the pull request containing this README edit for [#35][i35] by branch name.
 
 | Commit | Change | Session | Issue | PR |
 | --- | --- | --- | --- | --- |
-| [5779296][5779296] | Repository setup before the first session | — | — | — |
+| [5779296][5779296] | Create the README stub and `.gitignore` before any agent session | — | — | — |
 | [1703c7f][1703c7f] | Brainstorm nine concepts | [Planning][ideas] | — | — |
 | [cbf8bd6][cbf8bd6] | Choose the game and plan the milestones | [Planning][selection] | — | — |
 | [3cfc4d3][3cfc4d3] | Set up flat flight | [Implementation][prototype] | [#1][i1] | — |
@@ -85,8 +99,10 @@ Main through [PR #33][pr33], oldest first, followed by the current branch.
 | [6343669][6343669] | Map the history and update the itch page | [Implementation][history30] | [#30][i30] | [#31][pr31] |
 | [740d91d][740d91d] | Merge the history and page updates | [PR work][history30] | [#30][i30] | [#31][pr31] |
 | [29d1524][29d1524] | [Record staging, clarify practice and refresh the itch assets](docs/issues/pt-32.md) | [Implementation][final32] | [#32][i32] | [#33][pr33] |
-| [66a86c2][66a86c2] | Merge submission polish | [PR work][final32] | [#32][i32] | [#33][pr33] |
-| This branch | [Show Night Shift, explain frame gaps and suggest landscape](docs/issues/pt-34.md) | [Implementation][visible34] | [#34][i34] | — |
+| [66a86c2][66a86c2] | Merge submission polish | [Review][review33] | [#32][i32] | [#33][pr33] |
+| [77a0ced][77a0ced] | [Show Night Shift, explain frame gaps and suggest landscape](docs/issues/pt-34.md) | [Implementation][visible34] | [#34][i34] | [#36][pr36] |
+| [cff078d][cff078d] | Merge Night Shift and pause changes | [Review][review36] | [#34][i34] | [#36][pr36] |
+| `issue-35-docs-release` | [Complete the map and record the release](docs/issues/pt-35.md) | [Documentation][docs35] | [#35][i35] | This pull request |
 
 ## Reproduce the build
 
@@ -145,21 +161,21 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [m2]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/milestone/28
 [m3]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/milestone/29
 [m4]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/milestone/30
-[i1]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/1
-[i2]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/2
-[i3]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/3
-[i4]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/4
-[i5]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/5
-[i6]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/6
-[i7]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/7
-[i8]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/8
-[i9]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/9
-[i10]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/10
-[i11]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/11
-[i12]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/12
-[i13]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/13
-[i14]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/14
-[i15]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/15
+[i1]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/1#issuecomment-2530
+[i2]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/2#issuecomment-2531
+[i3]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/3#issuecomment-2532
+[i4]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/4#issuecomment-2533
+[i5]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/5#issuecomment-2534
+[i6]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/6#issuecomment-2535
+[i7]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/7#issuecomment-2536
+[i8]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/8#issuecomment-2537
+[i9]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/9#issuecomment-2538
+[i10]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/10#issuecomment-2545
+[i11]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/11#issuecomment-2540
+[i12]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/12#issuecomment-2541
+[i13]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/13#issuecomment-2542
+[i14]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/14#issuecomment-2543
+[i15]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/15#issuecomment-2544
 [i16]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/16
 [i17]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/17
 [i18]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/18
@@ -170,6 +186,10 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [i30]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/30
 [i32]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/32
 [i34]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/34
+[i35]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/issues/35
+[review33]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29469-a454-7e02-a9f3-f3c2b4180989
+[review36]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29488-4b94-7da1-976e-7e61f05f3183
+[docs35]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2948b-e251-7291-9294-4ab3a4778617
 [history30]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a2945b-649c-76f0-893f-4851e51f062e
 [final32]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29466-5882-72c2-b102-0dcdcb289fa8
 [visible34]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/sessions/01a29482-c4ff-7b30-9537-a9bb23016c89
@@ -228,6 +248,7 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [pr29]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/29
 [pr31]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/31
 [pr33]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/33
+[pr36]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/pulls/36
 [5779296]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/5779296e86b1691ceb2c2d61d5ecd5e1461aff52
 [3cfc4d3]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/3cfc4d3fdd2d1ffda757612e92992495187358d1
 [62f257c]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/62f257c7696b53a6173604d207e493034560a4f0
@@ -252,3 +273,5 @@ Codex CLI (`gpt-6.3-astra`) helped brainstorm and select the game, implement and
 [740d91d]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/740d91d45076daa2452459f4d88aafacb49395be
 [29d1524]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/29d1524ad2b04146cf5c8ba4109f4d9b763c985d
 [66a86c2]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/66a86c2dd6b08be2f9393334690db5f8c0495ea0
+[77a0ced]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/77a0ced9a14ba3d66ea8d7d05d40cb3d3582d99a
+[cff078d]: https://git.hypolayer.com/nlhackerton/winter-genjam-snowball/commit/cff078da8aaa9c6706338ba883b1e2c9f59cc346
