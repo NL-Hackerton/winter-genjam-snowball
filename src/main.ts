@@ -1,9 +1,11 @@
 import Phaser from 'phaser'
 import { CEILING_Y, FLOOR_Y, START_G, START_Y } from './sim/constants'
-import { advanceFrame, order1, radius, readyOrder } from './sim/order'
+import { advanceFrame, radius, readyOrder } from './sim/order'
+import { diner, flat } from './sim/routes'
 import { setupTuning } from './tuning'
 
 const tuningMode = new URLSearchParams(location.search).has('tune')
+const route = tuningMode ? flat : diner
 if (tuningMode) document.querySelector<HTMLFormElement>('#tuning')!.hidden = false
 
 const plum = 0x291632
@@ -13,7 +15,7 @@ const regionColors = { heat: 0xf04b37, draft: 0x62ead6, drift: cream }
 const ballX = 180
 const stripeSpacing = 40
 
-class FlatStretch extends Phaser.Scene {
+class Flight extends Phaser.Scene {
   private frame = { order: readyOrder(), accumulator: 0 }
   private panel?: ReturnType<typeof setupTuning>
   private pressed = false
@@ -40,7 +42,7 @@ class FlatStretch extends Phaser.Scene {
     }
 
     this.regions = this.add.graphics()
-    for (const { kind, left, right, top, bottom } of order1.regions) {
+    for (const { kind, left, right, top, bottom } of route.regions) {
       this.regions.fillStyle(regionColors[kind]).fillRect(left, top, right - left, bottom - top)
     }
 
@@ -52,7 +54,7 @@ class FlatStretch extends Phaser.Scene {
     this.label = this.add.text(width / 2, 20, '', {
       font: 'bold 18px monospace', color: '#291632', letterSpacing: 2,
     }).setOrigin(0.5)
-    this.heading = this.add.text(width / 2, START_Y - 30, 'The Diner', {
+    this.heading = this.add.text(width / 2, START_Y - 30, route.name, {
       font: 'bold italic 64px Georgia, serif', color: '#FFF5DC',
     }).setOrigin(0.5)
     this.prompt = this.add.text(width / 2, START_Y + 36, 'Hold to lift · Release to coast', {
@@ -64,7 +66,7 @@ class FlatStretch extends Phaser.Scene {
         this.frame = { order: readyOrder(), accumulator: 0 }
         this.pressed = false
         this.pointer = undefined
-        this.heading.setText('The Diner')
+        this.heading.setText(route.name)
         this.drawOrder()
       })
     }
@@ -92,7 +94,7 @@ class FlatStretch extends Phaser.Scene {
       const held = this.pressed || this.space?.isDown || onCanvas
       this.pressed = false
       return Boolean(held)
-    }, this.panel?.run)
+    }, this.panel?.run, route)
     this.drawOrder()
   }
 
@@ -106,11 +108,11 @@ class FlatStretch extends Phaser.Scene {
     this.ball.setVisible(grams > 0).setScale(radius(grams) / radius(START_G))
     this.track.x = -(distance % stripeSpacing)
     this.regions.x = ballX - distance
-    const count = order1.sections.length
-    const index = order1.sections.findIndex(s => distance < s.x + s.length)
+    const count = route.sections.length
+    const index = route.sections.findIndex(s => distance < s.x + s.length)
     const section = index < 0 ? count - 1 : index
-    const kind = order1.sections[section].kind.toUpperCase()
-    this.label.setText(`ORDER ${order1.number}   /   ${kind} ${section + 1} OF ${count}`)
+    const kind = route.sections[section].kind.toUpperCase()
+    this.label.setText(`ORDER ${route.number}   /   ${kind} ${section + 1} OF ${count}`)
     this.heading.setVisible(phase !== 'running')
     this.prompt.setVisible(phase === 'ready')
     if (phase === 'finished') this.heading.setText('Finish')
@@ -130,5 +132,5 @@ new Phaser.Game({
   backgroundColor: plum,
   fps: { smoothStep: false },
   audio: { noAudio: true },
-  scene: [FlatStretch],
+  scene: [Flight],
 })

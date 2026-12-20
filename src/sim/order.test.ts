@@ -1,17 +1,18 @@
 import { expect, test } from 'vitest'
 import * as tuning from './constants'
-import { advanceFrame, courseLength, order1, radius, readyOrder, step } from './order'
+import { advanceFrame, radius, readyOrder, step } from './order'
+import { flat } from './routes'
 
 const running = { ...readyOrder(), phase: 'running' } as const
 
-test('order 1 has nine distinct flat sections totaling 9,000 px', () => {
-  expect(order1.number).toBe(1)
-  expect(order1.sections).toHaveLength(9)
-  expect(new Set(order1.sections.map(s => s.id)).size).toBe(9)
-  for (const section of order1.sections) {
+test('the tuning course has nine distinct flat sections totaling 9,000 px', () => {
+  expect(flat.number).toBe(1)
+  expect(flat.sections).toHaveLength(9)
+  expect(new Set(flat.sections.map(s => s.id)).size).toBe(9)
+  for (const section of flat.sections) {
     expect(section).toMatchObject({ kind: 'flat', length: 1000 })
   }
-  expect(courseLength).toBe(9000)
+  expect(flat.length).toBe(9000)
 })
 
 test('waiting costs nothing and the first press powers tick zero', () => {
@@ -126,7 +127,7 @@ test('30, 60 and 120 FPS reproduce the same flight with input sampled per tick',
     expect(frame.order).toEqual(expected)
   }
   console.log({
-    course: '9 × flat', tuning: { ...tuning }, seed: order1.seed, activeTicks: expected.tick,
+    course: '9 × flat', tuning: { ...tuning }, seed: flat.seed, activeTicks: expected.tick,
     heldTicks, hits, gramsGained: 0, gramsLost: tuning.START_G - expected.grams,
     finalGrams: expected.grams,
   })

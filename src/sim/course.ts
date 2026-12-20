@@ -67,9 +67,9 @@ export function compileCourse(sequence: readonly Section[]) {
 
 export type Course = ReturnType<typeof compileCourse>
 
-export function inDraft(course: Course, x: number, y: number) {
+export function draftAt(course: Course, x: number, y: number) {
   // Half-open edges give a 400 px column exactly 120 ticks at 200 px/s.
-  return course.regions.some(rect => rect.kind === 'draft'
+  return course.regions.find(rect => rect.kind === 'draft'
     && x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)
 }
 

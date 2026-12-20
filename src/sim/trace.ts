@@ -1,16 +1,20 @@
 import { DEFAULT_TUNING, START_G, type FlightTuning } from './constants'
-import { order1, readyOrder, step, type OrderState } from './order'
+import { readyOrder, step, type OrderState } from './order'
+import { campaign, flat, type Route } from './routes'
 
-const course = `${order1.sections.length} × flat`
 type FlightEvent = { tick: number, type: 'hit' | 'finished' | 'melted' }
 
-export function recordFlight(settings: FlightTuning = DEFAULT_TUNING) {
+export function recordFlight(settings: FlightTuning = DEFAULT_TUNING, route: Route = flat) {
   const tuning = { ...settings }
   const inputs: boolean[] = []
   const events: FlightEvent[] = []
   let heldTicks = 0
   let hits = 0
   let state = readyOrder()
+  let gramsGained = 0
+  let peakGrams = START_G
+  let crossingTick: number | undefined
+  const draftTicks: Record<string, number> = {}
 
   return {
     tuning,
@@ -21,6 +25,14 @@ export function recordFlight(settings: FlightTuning = DEFAULT_TUNING) {
       const tick = inputs.length
       inputs.push(held)
       if (held) heldTicks++
+      if (next.recovery) {
+        const { draftId, grams } = next.recovery
+        gramsGained += grams
+        if (draftId) draftTicks[draftId] = (draftTicks[draftId] ?? 0) + 1
+      }
+      // Use elapsed active ticks for the first above-ring state, not the input index.
+      if (state.grams <= START_G && next.grams > START_G) crossingTick ??= next.tick
+      peakGrams = Math.max(peakGrams, next.grams)
       if (next.hit) {
         hits++
         events.push({ tick, type: 'hit' })
@@ -33,10 +45,11 @@ export function recordFlight(settings: FlightTuning = DEFAULT_TUNING) {
 
     snapshot() {
       return {
-        course, seed: order1.seed, tuning, inputs: [...inputs], events: [...events],
+        course: route.name, seed: route.seed, tuning, inputs: [...inputs], events: [...events],
         measurements: {
-          activeTicks: state.tick, heldTicks, hits, gramsGained: 0,
-          gramsLost: START_G - state.grams, finalGrams: state.grams,
+          activeTicks: state.tick, heldTicks, hits, gramsGained,
+          gramsLost: START_G + gramsGained - state.grams, finalGrams: state.grams,
+          ...(route === flat ? {} : { draftTicks: { ...draftTicks }, crossingTick, peakGrams }),
         },
         finalState: state,
       }
@@ -52,11 +65,12 @@ interface ReplayInput {
 }
 
 export function replayTrace(trace: ReplayInput) {
-  if (trace.course !== course || trace.seed !== order1.seed) throw new Error('Incompatible flat course')
-  const replay = recordFlight(trace.tuning)
+  const route = [flat, ...campaign].find(r => r.name === trace.course && r.seed === trace.seed)
+  if (!route) throw new Error('Incompatible course or seed')
+  const replay = recordFlight(trace.tuning, route)
   let state = readyOrder()
   for (const held of trace.inputs) {
-    const next = step(state, held, replay.tuning)
+    const next = step(state, held, replay.tuning, route)
     if (next === state) throw new Error('Expected one input per active tick')
     replay.onTick(held, next)
     state = next

@@ -3,15 +3,8 @@ import {
   KICK_SPEED, MASS_BASE, MASS_SCALE, MAX_G, MAX_SPEED_Y, RADIUS_BASE, RADIUS_SCALE, SCROLL_SPEED,
   START_G, START_VY, START_Y, TICK_HZ, type FlightTuning,
 } from './constants'
-import { compileCourse, heatDirection, inDraft, sectionKit, touchesRect, type Course } from './course'
-
-export const order1 = {
-  number: 1,
-  seed: 2026,
-  ...compileCourse(Array.from({ length: 9 }, () => sectionKit.F)),
-} as const
-
-export const courseLength = order1.length
+import { draftAt, heatDirection, touchesRect, type Course } from './course'
+import { flat } from './routes'
 
 export interface OrderState {
   phase: 'ready' | 'running' | 'finished' | 'melted'
@@ -21,6 +14,7 @@ export interface OrderState {
   vy: number
   grams: number
   claimedDrifts?: readonly string[]
+  recovery?: { draftId?: string, grams: number }
   nextHitTick: number
   hit: boolean
 }
@@ -37,25 +31,26 @@ export function radius(grams: number) {
 }
 
 export function step(
-  state: OrderState, held: boolean, tuning: FlightTuning = DEFAULT_TUNING, course: Course = order1,
+  state: OrderState, held: boolean, tuning: FlightTuning = DEFAULT_TUNING, course: Course = flat,
 ): OrderState {
   if (state.phase === 'finished' || state.phase === 'melted') return state
   if (state.grams <= 0) return { ...state, phase: 'melted', grams: 0, hit: false }
   if (state.phase === 'ready' && !held) return state
 
-  const drafting = inDraft(course, state.distance, state.y)
+  const draft = draftAt(course, state.distance, state.y)
   const mass = MASS_BASE + MASS_SCALE * (state.grams / START_G)
-  const ay = tuning.GRAVITY - (held ? tuning.THRUST / mass : 0) - (drafting ? DRAFT_LIFT : 0)
+  const ay = tuning.GRAVITY - (held ? tuning.THRUST / mass : 0) - (draft ? DRAFT_LIFT : 0)
   let vy = Math.max(-MAX_SPEED_Y, Math.min(MAX_SPEED_Y, state.vy + ay / TICK_HZ))
   let y = state.y + vy / TICK_HZ
   const tick = state.tick + 1
   const distance = Math.min(course.length, tick * SCROLL_SPEED / TICK_HZ)
   const melt = tuning.PASSIVE_MELT + (held ? tuning.THRUST_MELT : 0)
-  const change = ((drafting ? DRAFT_PACK : 0) - melt) / TICK_HZ
+  const change = ((draft ? DRAFT_PACK : 0) - melt) / TICK_HZ
   let grams = Math.max(0, Math.min(MAX_G, state.grams + change))
   let claimedDrifts = state.claimedDrifts
   let nextHitTick = state.nextHitTick
   let hit = false
+  let recovery: OrderState['recovery']
 
   if (grams > 0) {
     let r = radius(grams)
@@ -65,6 +60,11 @@ export function step(
       claimedDrifts = [...(claimedDrifts ?? []), patch.id]
       grams = Math.min(MAX_G, grams + DRIFT_PICKUP)
       r = radius(grams)
+    }
+
+    // Count only snow that fit under the cap, before any same-tick hit.
+    if (draft || claimedDrifts !== state.claimedDrifts) {
+      recovery = { draftId: draft?.id, grams: grams - state.grams + melt / TICK_HZ }
     }
 
     const top = CEILING_Y + r
@@ -84,7 +84,7 @@ export function step(
   }
 
   const phase = grams === 0 ? 'melted' : distance === course.length ? 'finished' : 'running'
-  return { phase, tick, distance, y, vy, grams, claimedDrifts, nextHitTick, hit }
+  return { phase, tick, distance, y, vy, grams, claimedDrifts, recovery, nextHitTick, hit }
 }
 
 export interface Frame {
@@ -95,7 +95,7 @@ export interface Frame {
 export function advanceFrame(
   frame: Frame, deltaMs: number, heldAt: (tick: number) => boolean,
   run?: { tuning: FlightTuning, onTick: (held: boolean, state: OrderState) => void },
-  course: Course = order1,
+  course: Course = flat,
 ): Frame {
   let { order, accumulator } = frame
   // Count thousandths of a tick so a 30 Hz frame yields two steps and a 120 Hz frame half a step.

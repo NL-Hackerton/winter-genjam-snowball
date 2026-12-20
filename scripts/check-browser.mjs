@@ -61,7 +61,12 @@ try {
     const fall = await flight()
     assert.ok(fall.y > lift.y)
     assert.ok(Math.abs(lift.grams - fall.grams - (fall.tick - lift.tick) * 0.65 / 60) < 1e-9)
-    console.log(`${url} loaded in iframe, 960×540, idle tick 0, launch tick ${tick}`)
+    // Coasting into the Diner's first flame burns 8 g before the flat floor could.
+    await page.clock.runFor(500)
+    const flame = await flight()
+    assert.ok(flame.y < 405)
+    assert.ok(Math.abs(fall.grams - flame.grams - (flame.tick - fall.tick) * 0.65 / 60 - 8) < 1e-9)
+    console.log(`${url} loaded in iframe, 960×540, idle tick 0, launch tick ${tick}, Diner flame hit`)
 
     await page.setContent(`<iframe width="960" height="540" src="${url}?tune"></iframe>`)
     await canvas.waitFor({ timeout: 10000 })
