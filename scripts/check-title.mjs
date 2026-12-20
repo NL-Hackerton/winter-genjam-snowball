@@ -21,7 +21,7 @@ export async function checkTitle(page, canvas) {
   await fit(canvas, 960, 540)
   const design = await readFile('docs/DESIGN.md', 'utf8')
   const theme = design.match(/^> (Theme: .+)$/m)[1]
-  assert.equal((await readFile('docs/itch.md', 'utf8')).split('\n')[0], theme)
+  assert.equal((await readFile('itch/page.md', 'utf8')).split('\n')[0], theme)
   assert.equal((await menu(canvas)).split('\n')[1], theme)
   assert.doesNotMatch(await menu(canvas), /Night Shift/)
   const clip = await canvas.boundingBox()
