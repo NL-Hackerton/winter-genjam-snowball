@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { CEILING_Y, FLOOR_Y, SECTION_LENGTH, START_G, START_Y } from './sim/constants'
+import { CEILING_Y, FLOOR_Y, START_G, START_Y } from './sim/constants'
 import { advanceFrame, order1, radius, readyOrder } from './sim/order'
 import { setupTuning } from './tuning'
 
@@ -9,6 +9,7 @@ if (tuningMode) document.querySelector<HTMLFormElement>('#tuning')!.hidden = fal
 const plum = 0x291632
 const peach = 0xffb66b
 const cream = 0xfff5dc
+const regionColors = { heat: 0xf04b37, draft: 0x62ead6, drift: cream }
 const ballX = 180
 const stripeSpacing = 40
 
@@ -20,13 +21,14 @@ class FlatStretch extends Phaser.Scene {
   private pointer?: Phaser.Input.Pointer
   private ball!: Phaser.GameObjects.Graphics
   private track!: Phaser.GameObjects.Graphics
+  private regions!: Phaser.GameObjects.Graphics
   private label!: Phaser.GameObjects.Text
   private prompt!: Phaser.GameObjects.Text
   private heading!: Phaser.GameObjects.Text
 
   create() {
     const { width, height } = this.scale
-    const bounds = this.add.graphics().fillStyle(0xf04b37)
+    const bounds = this.add.graphics().fillStyle(regionColors.heat)
     bounds.fillRect(0, 0, width, CEILING_Y)
     bounds.fillRect(0, FLOOR_Y, width, height - FLOOR_Y)
 
@@ -35,6 +37,11 @@ class FlatStretch extends Phaser.Scene {
     for (let x = -stripeSpacing; x < width + stripeSpacing; x += stripeSpacing) {
       this.track.lineBetween(x, CEILING_Y - 22, x + 20, CEILING_Y - 4)
       this.track.lineBetween(x, FLOOR_Y + 22, x + 20, FLOOR_Y + 4)
+    }
+
+    this.regions = this.add.graphics()
+    for (const { kind, left, right, top, bottom } of order1.regions) {
+      this.regions.fillStyle(regionColors[kind]).fillRect(left, top, right - left, bottom - top)
     }
 
     this.ball = this.add.graphics({ x: ballX })
@@ -98,9 +105,12 @@ class FlatStretch extends Phaser.Scene {
     this.ball.y = y
     this.ball.setVisible(grams > 0).setScale(radius(grams) / radius(START_G))
     this.track.x = -(distance % stripeSpacing)
+    this.regions.x = ballX - distance
     const count = order1.sections.length
-    const section = Math.min(count, Math.floor(distance / SECTION_LENGTH) + 1)
-    this.label.setText(`ORDER ${order1.number}   /   FLAT ${section} OF ${count}`)
+    const index = order1.sections.findIndex(s => distance < s.x + s.length)
+    const section = index < 0 ? count - 1 : index
+    const kind = order1.sections[section].kind.toUpperCase()
+    this.label.setText(`ORDER ${order1.number}   /   ${kind} ${section + 1} OF ${count}`)
     this.heading.setVisible(phase !== 'running')
     this.prompt.setVisible(phase === 'ready')
     if (phase === 'finished') this.heading.setText('Finish')

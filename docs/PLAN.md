@@ -50,7 +50,8 @@ Verify the public hypolayer repository shows the pylon sessions linked to the co
 
 ## M2 core loop
 
-- [ ] **[2.1 · Compile the seven section types](issues/2.1.md).** Test flat, floor flames, ceiling heat, draft column, drift patch, pipe gap and low/high split from data. Assert unique pickup IDs, local-to-world offsets, open seams, circle tangency, clearance at two radii and one hit for simultaneous contacts. Verify damage at tick 0 and 45 with none in between.
+- [x] **[2.1 · Compile the seven section types](issues/2.1.md).** Test flat, floor flames, ceiling heat, draft column, drift patch, pipe gap and low/high split from data. Assert unique pickup IDs, local-to-world offsets, open seams, circle tangency, clearance at two radii and one hit for simultaneous contacts. Verify damage at tick 0 and 45 with none in between.
+  - **Notes** — At y 237 in the starter pipe, 25 g cleared and 100 g was tangent. Continuous heat hit only on ticks 0 and 45. All 39 tests, build and nested iframe check passed. Tuning unchanged. Pylon link pending maintainer commit.
 - [ ] **[2.2 · Add snow recovery](issues/2.2.md).** Test draft entry and exit, lift without thrust, packing at 8 g/s before melt, one 25 g pickup per patch, cap at 150 g and a larger hit circle after recovery. A zero-gram ball cannot be revived on the same tick.
 - [ ] **[2.3 · Author the three routes](issues/2.3.md).** Assert the [three sequences](DESIGN.md#three-orders), variants, 9,000 px length and a reachable catch on each via recorded input or a bot. Keep the flat regression.
   - Run both unchanged M1 bots on the **actual Diner**. Require **≥30 g** at the beginner catch and **≥5 g more** for the practiced bot. Save a recovery trace crossing from ≤100 g to >100 g in draft two by tick 1,200 (20 s). Use it to check the fixed ring in 3.1.
