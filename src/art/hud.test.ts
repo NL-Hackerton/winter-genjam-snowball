@@ -1,5 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import recovery from '../../docs/traces/diner-recovery.json'
+import { showMenu } from '../results'
+import { startShift } from '../sim/campaign'
 import { CEILING_Y, FLOOR_Y, TICK_HZ } from '../sim/constants'
 import { radius, readyOrder, step } from '../sim/order'
 import { campaign, diner } from '../sim/routes'
@@ -16,7 +18,7 @@ vi.mock('./ink', async importOriginal => ({
 const ring = vi.fn()
 const strokes: string[] = []
 const pen = {
-  save() {}, restore() {}, translate() {}, resetTransform() {}, scale() {}, clip() {}, beginPath() {}, setLineDash() {},
+  save() {}, restore() {}, rotate() {}, translate() {}, resetTransform() {}, scale() {}, clip() {}, beginPath() {}, setLineDash() {},
   arc: ring, stroke() { strokes.push(pen.strokeStyle as string) },
 } as unknown as Pen
 
@@ -99,5 +101,19 @@ test('the percentage stays above the ring and clear of controls even at the boun
       expect(top + h).toBeLessThan(540)
       expect(labelWidth(vi.mocked(label).mock.lastCall![1], 15)).toBeLessThan(w)
     }
+  }
+})
+
+test('the displayed portion counts up while the final score and both result buttons stay available', () => {
+  const shift = startShift()
+  shift.frame.order = { ...readyOrder(), phase: 'finished', grams: 41.8 }
+  for (const progress of [0, 0.5, 1]) {
+    vi.clearAllMocks()
+    const menu = showMenu(pen, shift, 'result', undefined, undefined, progress)
+    expect(vi.mocked(label).mock.calls[0][1]).toBe(`Served · ${42 * progress} g`)
+    expect(menu.description).toMatch(/^Served · 42 g/)
+    expect(menu.actionAt({ x: 354, y: 342 })).toBe('retry')
+    expect(menu.actionAt({ x: 574, y: 342 })).toBe('settle')
+    expect(shift.portions).toEqual([])
   }
 })

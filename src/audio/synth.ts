@@ -86,8 +86,11 @@ export function createSink(): AudioSink {
     return source
   }
   return {
+    suspend() {
+      void context.suspend().catch(() => {})
+    },
     resume() {
-      if (context.state !== 'running') void context.resume().catch(() => {})
+      void context.resume().catch(() => {})
     },
     loop: () => start(track, true),
     play: (cue, hz) => start(buffer([sound(cue, hz)])),

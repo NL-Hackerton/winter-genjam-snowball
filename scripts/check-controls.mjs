@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { frames, untilResult } from './frames.mjs'
 import { advanceActive } from './check-impact.mjs'
 
 const state = canvas => canvas.evaluate(c => JSON.parse(c.dataset.state))
@@ -28,7 +29,7 @@ export async function checkControls(page, canvas) {
     for (const duration of [150, 250, 100, 400]) {
       if (states.length % 2 === 0) await down()
       else await up()
-      await clock.fastForward(duration)
+      await frames(clock, duration)
       states.push(await state(canvas))
     }
     assert.equal(states.at(-1).tick, 54)
@@ -50,26 +51,26 @@ export async function checkControls(page, canvas) {
   await clock.fastForward(100)
   assert.deepEqual(await state(canvas), ready)
   await touch('touchStart', finger)
-  await clock.fastForward(150)
+  await frames(clock, 150)
   const second = { x: bounds.x + 870, y: bounds.y + 30, id: 2 }
   await touch('touchStart', finger, second)
   await touch('touchCancel')
-  await clock.fastForward(250)
+  await frames(clock, 250)
   assert.deepEqual(await state(canvas), reference[1])
   await retry()
 
   // Mouse capture keeps the hold outside the iframe and delivers the release there.
   await mouse.down()
   await mouse.move(1100, 270)
-  await clock.fastForward(150)
+  await frames(clock, 150)
   assert.deepEqual(await state(canvas), reference[0])
   await mouse.up()
-  await clock.fastForward(250)
+  await frames(clock, 250)
   assert.deepEqual(await state(canvas), reference[1])
   await retry()
 
   await keyboard.down('Space')
-  await clock.fastForward(150)
+  await frames(clock, 150)
   await mouse.click(1100, 270)
   assert.match(await canvas.getAttribute('aria-label'), /Paused.*Resume.*Retry.*Title/s)
   await clock.fastForward(30000)
@@ -78,7 +79,7 @@ export async function checkControls(page, canvas) {
   assert.deepEqual(await state(canvas), reference[0])
   await canvas.click({ position: { x: 480, y: 272 } })
   await keyboard.down('Space') // Auto-repeat from the old hold must not re-engage thrust.
-  await clock.fastForward(250)
+  await frames(clock, 250)
   assert.deepEqual(await state(canvas), reference[1])
   await keyboard.up('Space')
 
@@ -101,7 +102,7 @@ export async function checkControls(page, canvas) {
   assert.deepEqual(await state(canvas), ready)
   // Retrying mid-hold releases capture. Only a fresh key tap can power the next flight.
   await touch('touchStart', finger)
-  await clock.fastForward(150)
+  await frames(clock, 150)
   await retry()
   await keyboard.press('Space')
   await clock.fastForward(100)
@@ -114,6 +115,28 @@ export async function checkControls(page, canvas) {
   await clock.fastForward(500)
   assert.deepEqual(await state(canvas), ready)
   await keyboard.up('Space')
+  // A hitch should consume at most six ticks. A longer gap pauses before sampling.
+  await keyboard.down('Space')
+  await clock.fastForward(100)
+  await clock.fastForward(200)
+  const capped = await state(canvas)
+  assert.equal(capped.tick, 12)
+  await clock.fastForward(251)
+  assert.match(await canvas.getAttribute('aria-label'), /Paused/)
+  assert.deepEqual(await state(canvas), capped)
+  await keyboard.up('Space')
+  await retry()
+
+  await keyboard.press('Space')
+  await clock.fastForward(100)
+  await mouse.move(bounds.x + 73, bounds.y + 24)
+  for (const clickCount of [1, 2, 3]) {
+    await mouse.down({ clickCount })
+    await mouse.up({ clickCount })
+    await clock.fastForward(50)
+    assert.equal((await state(canvas)).tick, clickCount === 3 ? 3 : 0)
+  }
+  await retry()
   await cdp.detach()
   console.log('Space, mouse and touch matched through 54 ticks. Tap, capture, cancel, blur and resume passed.')
 }
@@ -146,7 +169,7 @@ export async function checkRestarts(page, canvas) {
       assert.deepEqual(packing.claimedDrifts, ['split-3-3'])
       await keyboard.down('Space')
       if (phase === 'melted') {
-        await clock.fastForward(45000)
+        await untilResult(page, canvas)
         assert.match(await canvas.getAttribute('aria-label'), /Melted.*Retry/s)
       }
       assert.equal((await state(canvas)).phase, phase)

@@ -3,7 +3,7 @@ import recovery from '../../docs/traces/diner-recovery.json'
 import { ghostY, matchingGhost, recordGhost, type Ghost } from './ghost'
 import { nightRoute } from './night'
 import { advanceFrame, readyOrder, step } from './order'
-import { diner, flat } from './routes'
+import { diner, flat, foundry } from './routes'
 
 function fly(previous?: Ghost, changeAt = Infinity) {
   const order = readyOrder()
@@ -60,6 +60,15 @@ test('requires a matching course, order, seed, rules version and starting servin
   expect(matchingGhost(best, { ...diner, seed: 2027 }, 100)).toBeUndefined()
   expect(matchingGhost({ ...best, version: best.version + 1 }, diner, 100)).toBeUndefined()
   expect(matchingGhost(best, diner, 125)).toBeUndefined()
+})
+
+test('the new opening invalidates only the old Foundry route', () => {
+  const old = { ...best, version: 1 }
+  expect(matchingGhost(old, diner, 100)).toBe(old)
+  const previous = { ...old, course: foundry.name, order: foundry.number }
+  expect(matchingGhost(previous, foundry, 100)).toBeUndefined()
+  const current = { ...previous, version: 2 }
+  expect(matchingGhost(current, foundry, 100)).toBe(current)
 })
 
 test('rejects malformed, incomplete and unsuccessful saved traces', () => {

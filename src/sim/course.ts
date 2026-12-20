@@ -33,6 +33,10 @@ export function pipe(center: number, gap = 150, lowerEnd = FLOOR_Y) {
   )
 }
 
+export function draft(left: number) {
+  return section('draft', rect('draft', left, left + 400, 245, 480))
+}
+
 const split = section('split', rect('heat', 200, 800, 245, 355), rect('draft', 300, 700, 390, 480))
 
 export const sectionKit = {
@@ -40,7 +44,7 @@ export const sectionKit = {
   L: flames(405),
   highFlames: flames(330),
   H: section('ceiling-heat', rect('heat', 300, 650, CEILING_Y, 215)),
-  D: section('draft', rect('draft', 300, 700, 245, 480)),
+  D: draft(300),
   S: section('drift', rect('drift', 450, 550, 395, 435)),
   P: pipe(280),
   foundryGate: pipe(240, FINAL_GATE_GAP),

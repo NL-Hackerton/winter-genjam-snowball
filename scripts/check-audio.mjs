@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { frames } from './frames.mjs'
 
 // Observe real Web Audio in the production iframe, including starts before input.
 export function observeAudio() {
@@ -66,7 +67,28 @@ export async function checkAudio(page, canvas, capture) {
   assert.ok(await canvas.evaluate(() => window.checkWrap()), 'Stereo track failed to wrap')
   await keyboard.up('Space')
   await keyboard.press('Escape')
+  const visibility = hidden => canvas.evaluate((_, hidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+  const expectState = async state => {
+    for (let i = 0; i < 50; i++) {
+      if ((await stats()).state === state) return
+      await page.waitForTimeout(10)
+    }
+    assert.equal((await stats()).state, state)
+  }
+  await expectState('suspended')
+  await visibility(true)
+  await visibility(false)
+  await expectState('suspended')
   await keyboard.press('t')
+  await expectState('running')
+  await visibility(true)
+  await expectState('suspended')
+  await visibility(false)
+  await expectState('running')
+  await canvas.evaluate(() => { delete document.hidden })
   await clock.fastForward(50)
   assert.match(await canvas.getAttribute('aria-label'), /A Snowball in Hell/)
   assert.equal((await stats()).starts, launch.starts)
@@ -74,16 +96,16 @@ export async function checkAudio(page, canvas, capture) {
 
   await keyboard.press('Space')
   await keyboard.down('Space')
-  await clock.fastForward(300)
+  await frames(clock, 300)
   assert.equal((await stats()).loops, 1)
   await capture('flight', '3.3')
   await canvas.tap(toggle)
-  await clock.fastForward(150)
+  await frames(clock, 150)
   const silent = await stats()
   assert.equal(silent.loops, 0)
   assert.equal(silent.cues, 0)
   await capture('muted', '3.3')
-  await clock.fastForward(600) // Includes a damaging hit with thrust held.
+  await frames(clock, 600) // Includes a damaging hit with thrust held.
   assert.equal(await canvas.getAttribute('data-hits'), '1')
   await keyboard.up('Space')
   await keyboard.press('r')

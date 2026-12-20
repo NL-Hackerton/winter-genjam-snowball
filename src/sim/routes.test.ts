@@ -4,7 +4,7 @@ import low from '../../docs/traces/banquet-low.json'
 import high from '../../docs/traces/banquet-high.json'
 import { flyBot } from './bots'
 import { FLOOR_Y } from './constants'
-import { compileCourse, heatDirection, pipe, sectionKit } from './course'
+import { compileCourse, draft, heatDirection, pipe, sectionKit } from './course'
 import { radius, readyOrder, step } from './order'
 import { banquet, campaign, diner, foundry, type Route } from './routes'
 import { replayTrace } from './trace'
@@ -13,7 +13,7 @@ test('campaign orders compile all nine sections and their variants in sequence',
   const { F, L, highFlames, H, D, S, X } = sectionKit
   const sequences = [
     [L, D, D, L, F, S, F, L, F],
-    [F, highFlames, H, D, pipe(320), S, H, pipe(240, 110), F],
+    [draft(470), highFlames, H, D, pipe(320, 170), S, H, pipe(240, 110), F],
     [highFlames, H, sectionKit['X+'], pipe(330), D, S, X, pipe(215, 110, 355), F],
   ]
   expect(campaign.map(r => r.name)).toEqual(['The Diner', 'The Foundry', 'The Banquet'])
@@ -24,10 +24,16 @@ test('campaign orders compile all nine sections and their variants in sequence',
   })
 })
 
-function catchGrams(bot: 'beginner' | 'practiced', route: Route) {
+function measure(bot: 'beginner' | 'practiced', route: Route) {
   const { course, seed, tuning, measurements, finalState } = flyBot(bot, route)
-  console.log({ bot, course, seed, tuning, ...measurements })
+  const meltTick = finalState.phase === 'melted' ? finalState.tick : null
+  console.log({ bot, course, seed, tuning, ...measurements, meltTick })
   expect(seed).toBe(2026)
+  return finalState
+}
+
+function catchGrams(bot: 'beginner' | 'practiced', route: Route) {
+  const finalState = measure(bot, route)
   expect(finalState).toMatchObject({ phase: 'finished', tick: 2700, distance: 9000 })
   return finalState.grams
 }
@@ -39,8 +45,16 @@ test('the unchanged flat controllers meet both unrounded Diner budgets', () => {
   expect(practiced - beginner).toBeGreaterThanOrEqual(5)
 })
 
-test('the practiced controller reaches the Foundry catch', () => {
-  expect(catchGrams('practiced', foundry)).toBeGreaterThan(0)
+test('the unchanged Foundry controllers serve at least 15 g and reward practice', () => {
+  const practiced = catchGrams('practiced', foundry)
+  const beginner = catchGrams('beginner', foundry)
+  expect(beginner).toBeGreaterThanOrEqual(15)
+  expect(practiced - beginner).toBeGreaterThanOrEqual(5)
+})
+
+test('measure the unchanged beginner controller on the Banquet', () => {
+  const state = measure('beginner', banquet)
+  expect(state).toMatchObject({ phase: 'melted', tick: 1790, grams: 0 })
 })
 
 test.each([

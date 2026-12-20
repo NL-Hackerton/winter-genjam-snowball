@@ -24,6 +24,7 @@ class Voice {
 }
 
 vi.stubGlobal('AudioContext', class {
+  suspend() { return Promise.resolve() }
   resume() { return Promise.resolve() }
   createBufferSource() { return new Voice() }
   createBuffer(count: number, length: number) {
@@ -83,6 +84,31 @@ test('no sound before input or during mute, one wrapping track through retries a
   audio.gesture()
   expect(active.size).toBe(1)
   expect(loops()).toHaveLength(1)
+})
+
+test('suspension preserves one loop, respects mute and never unlocks audio just by becoming visible', () => {
+  const resume = vi.spyOn(sink, 'resume')
+  const suspend = vi.spyOn(sink, 'suspend')
+  audio.setSuspended(true)
+  audio.setSuspended(false)
+  expect(resume).not.toHaveBeenCalled()
+  audio.gesture()
+  const [music] = loops()
+  audio.setSuspended(true)
+  audio.setSuspended(true)
+  audio.gesture()
+  expect(suspend).toHaveBeenCalledTimes(2)
+  expect(resume).toHaveBeenCalledTimes(1)
+  audio.setSuspended(false)
+  expect(resume).toHaveBeenCalledTimes(2)
+  expect(loops()).toEqual([music])
+  audio.setSuspended(true)
+  audio.toggleMute()
+  audio.setSuspended(false)
+  expect(resume).toHaveBeenCalledTimes(2)
+  expect(loops()).toHaveLength(0)
+  resume.mockRestore()
+  suspend.mockRestore()
 })
 
 test('the Diner replay rings once, plays once per draft entry and clinks for the rounded catch', () => {

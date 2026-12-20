@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { frames, untilResult } from './frames.mjs'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
@@ -84,6 +85,7 @@ try {
     }))
     await canvas.click()
     await page.clock.runFor(200)
+    await capture('diner', '2.6')
     const coast = await flight()
     const { tick } = coast
     assert.ok(tick >= 11 && tick <= 13, `Unexpected tick after launch: ${tick}`)
@@ -127,7 +129,7 @@ try {
         else await page.keyboard.up('Space')
         const ms = (end - i) * 1000 / 60
         if (effects) await advanceActive(page, canvas, ms)
-        else await page.clock.fastForward(ms)
+        else await frames(page.clock, ms)
         if (end === captureTick) {
           const state = await canvas.evaluate(c => JSON.parse(c.dataset.state))
           assert.equal(state.tick, end)
@@ -153,14 +155,25 @@ try {
       await checkReady(2)
       await capture('foundry')
       await canvas.click()
-      await page.clock.fastForward(45000)
+      await page.clock.fastForward(100)
+      await capture('foundry', '2.6')
+      await untilResult(page, canvas)
       assert.match(await result(), /Melted · 0 g/)
+      await page.clock.fastForward(350)
       await page.keyboard.press('Space')
       await checkReady(3)
       await capture('banquet')
+      await page.keyboard.down('Space')
+      await frames(page.clock, 200)
+      await page.keyboard.up('Space')
+      await capture('banquet', '2.6')
+      await page.keyboard.press('r')
+      await checkReady(3)
     }
-    await page.clock.fastForward(45000)
+    await untilResult(page, canvas)
     assert.match(await result(), /Melted · 0 g/)
+    await page.clock.fastForward(250)
+    await capture('melt', '2.6')
     await canvas.click({ position: { x: 354, y: 342 } })
     await checkReady(1)
     await checkControls(page, canvas)
@@ -171,6 +184,13 @@ try {
     await flyTrace('diner-recovery', { changeAt: 2565, held: true, captureTick: 807, effects: true })
     assert.equal(await canvas.getAttribute('data-hits'), '2')
     const withEffects = await serving()
+    await page.keyboard.press('Space')
+    assert.deepEqual(await serving(), withEffects)
+    await page.clock.fastForward(350)
+    await capture('arrival', '2.6')
+    await page.clock.fastForward(360)
+    await capture('served', '2.6')
+    assert.deepEqual(await serving(), withEffects)
     await reachBanquet()
     await checkRestarts(page, canvas)
     // Reproduce the original 3.1 captures and tick timings without particles or hit-stop.
@@ -182,6 +202,7 @@ try {
     await checkReady(1)
     await flyTrace('diner-recovery', { captureTick: 807 })
     assert.match(await result(), /Served · 62 g/)
+    await page.clock.fastForward(200)
     await page.keyboard.press('r')
     await checkReady(1)
     // Hold through the Diner finish and coast through the Banquet finish.
@@ -218,8 +239,16 @@ try {
     await page.keyboard.press('Space')
     for (let order = 1; order <= 3; order++) {
       await canvas.click()
-      await page.clock.fastForward(45000)
+      await untilResult(page, canvas)
       assert.match(await result(), /Melted · 0 g/)
+      await page.keyboard.press('Space')
+      assert.match(await result(), /Melted · 0 g/)
+      await page.clock.fastForward(300)
+      await page.keyboard.press('g')
+      await page.keyboard.press('g')
+      await page.keyboard.press('Space')
+      assert.match(await result(), /Melted · 0 g/)
+      await page.clock.fastForward(60)
       await page.keyboard.press('Space')
       await page.clock.runFor(50)
     }

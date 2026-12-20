@@ -4,8 +4,79 @@ import { ghostY } from '../sim/ghost'
 import type { OrderState } from '../sim/order'
 import { box, cream, dot, fire, label, mint, path, peach, plum, star, type Pen } from './ink'
 
-// A seamless back bar. Paint it once, then scroll it behind the playable course.
-export function backBar() {
+// Low-contrast silhouettes sit behind the opaque, striped collision shapes.
+function foundry(c: Pen) {
+  for (const x of [240, 720]) {
+    c.save()
+    c.translate(x, 0)
+    for (const side of [-1, 1]) {
+      c.save()
+      c.scale(side, 1)
+      for (const [width, color] of [[48, plum], [31, fire + '35'], [6, peach + '22']] as const) {
+        path(c, 'M62 60V140Q62 173 95 173H151Q184 173 184 206V500M240 268H142Q110 268 110 300V358', '', color, width)
+      }
+      for (const [px, py] of [[62, 112], [184, 216], [184, 398]]) {
+        box(c, px - 31, py, 62, 16, plum, 4)
+        box(c, px - 26, py + 3, 52, 3, peach + '44')
+      }
+      c.restore()
+    }
+    box(c, -115, 239, 230, 300, plum, 100)
+    box(c, -132, 351, 264, 149, plum, 12)
+    const glow = c.createRadialGradient(0, 440, 8, 0, 440, 215)
+    glow.addColorStop(0, peach + 'B0')
+    glow.addColorStop(0.45, fire + '96')
+    glow.addColorStop(1, fire + '00')
+    c.fillStyle = glow
+    c.fillRect(-216, 224, 432, 276)
+    path(c, 'M-75 456V369A75 75 0 0 1 75 369V456Z', fire + '53', plum, 14)
+    for (let i = -2; i <= 2; i++) box(c, i * 26 - 5, 300 + i * i * 5, 10, 155, plum, 5)
+    box(c, -100, 454, 200, 19, plum, 8)
+    for (const side of [-1, 1]) {
+      for (let y = 372; y < 450; y += 31) dot(c, side * 103, y, 5, peach + '66')
+    }
+    c.restore()
+  }
+}
+
+function banquet(c: Pen) {
+  for (const x of [160, 480, 800]) {
+    c.save()
+    c.translate(x, x === 480 ? 165 : 201)
+    path(c, 'M0 -150V12M-104 -34Q-92 42 0 12Q92 42 104 -34M-52 -16Q-47 32 0 12Q47 32 52 -16', '', plum, 11)
+    for (let i = -2; i <= 2; i++) {
+      const px = i * 52
+      const py = i === 0 ? -55 : -17 * Math.abs(i)
+      box(c, px - 6, py - 20, 12, 26, peach + '99', 3)
+      box(c, px - 14, py, 28, 7, plum, 3)
+      c.shadowBlur = 16
+      c.shadowColor = peach
+      dot(c, px, py - 29, 5, peach + 'CC', 8)
+      c.shadowBlur = 0
+      const drop = i === 0 ? 45 : 23 - 10 * Math.abs(i)
+      path(c, `M${px} ${drop - 12}v20`, '', plum, 3)
+      path(c, `M${px} ${drop + 6}l6 12l-6 12l-6 -12Z`, peach + '78')
+    }
+    c.restore()
+  }
+  box(c, 0, 407, 960, 93, plum)
+  for (let x = 80; x < 960; x += 160) {
+    c.save()
+    c.translate(x, 405)
+    path(c, 'M-48 -6A48 41 0 0 1 48 -6ZM-53 -6H53V2H-53Z', plum, plum, 5)
+    dot(c, 0, -50, 7, plum)
+    path(c, 'M-34 -21Q-26 -34 -11 -36M-45 -6H45', '', peach + '55', 4)
+    path(c, 'M69 0V-24Q53 -26 53 -55H85Q85 -26 69 -24M59 -1H79', plum, plum, 5)
+    path(c, 'M-80 6Q0 101 80 6', '', fire + '66', 10)
+    path(c, 'M-80 6Q0 84 80 6', '', peach + '55', 3)
+    star(c, 0, 67, 10, peach + '77')
+    c.restore()
+  }
+  box(c, 0, 407, 960, 7, peach + '66')
+}
+
+// Paint one seamless tile per order, then scroll it behind the playable course.
+export function backBar(order: number) {
   const tile = document.createElement('canvas')
   tile.width = 960
   tile.height = 540
@@ -22,6 +93,13 @@ export function backBar() {
     for (let y = 60; y < 500; y += 30) box(c, x, y, 58, 28, plum + '38', 3)
   }
 
+  if (order === 2) foundry(c)
+  else if (order === 3) banquet(c)
+  else diner(c)
+  return tile
+}
+
+function diner(c: Pen) {
   for (const x of [157, 803]) {
     c.save()
     c.translate(x, 0)
@@ -78,7 +156,6 @@ export function backBar() {
     box(c, x, 434, 24, 24, fire + '24')
     box(c, x + 24, 458, 24, 24, fire + '24')
   }
-  return tile
 }
 
 function stripes(c: Pen, x: number, y: number, w: number, h: number, offset = 0) {
@@ -158,6 +235,13 @@ export function course(c: Pen, bar: HTMLCanvasElement, route: Course, state: Ord
   const scroll = Math.floor(state.distance / 4) % bar.width
   c.drawImage(bar, -scroll, 0)
   c.drawImage(bar, bar.width - scroll, 0)
+  const finish = ballX + route.length - state.distance
+  if (finish < 970 && state.phase === 'running') {
+    for (let y = CEILING_Y; y < FLOOR_Y; y += 20) {
+      box(c, finish - 10, y, 10, 10, cream + '99')
+      box(c, finish, y + 10, 10, 10, cream + '99')
+    }
+  }
   for (const region of route.regions) {
     const { left, right, top, bottom, kind, id } = region
     const x = ballX + left - state.distance

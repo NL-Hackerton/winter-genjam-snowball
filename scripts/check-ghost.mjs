@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { frames } from './frames.mjs'
 
 export async function checkGhost(page, canvas, reload, flyTrace, serving) {
   const { keyboard, clock } = page
@@ -16,7 +17,7 @@ export async function checkGhost(page, canvas, reload, flyTrace, serving) {
   // excluding the HUD, the player's ball and the toggle itself.
   const path = async () => {
     await keyboard.press('Space')
-    await clock.fastForward(150)
+    await frames(clock, 150)
     assert.equal(await canvas.getAttribute('data-tick'), '9')
     const { x, y } = await canvas.boundingBox()
     const image = await page.screenshot({ clip: { x: x + 230, y: y + 120, width: 240, height: 270 } })

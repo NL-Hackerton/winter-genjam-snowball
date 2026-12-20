@@ -1,9 +1,9 @@
 import { portion } from './campaign'
 import {
-  CEILING_Y, FLOOR_Y, GHOST_RULES_VERSION, GHOST_SAMPLE_TICKS, MAX_G, SCROLL_SPEED, START_Y, TICK_HZ,
+  CEILING_Y, FLOOR_Y, FOUNDRY_GHOST_VERSION, GHOST_RULES_VERSION, GHOST_SAMPLE_TICKS, MAX_G, SCROLL_SPEED, START_Y, TICK_HZ,
 } from './constants'
 import type { OrderState } from './order'
-import type { Route } from './routes'
+import { foundry, type Route } from './routes'
 
 const spacing = GHOST_SAMPLE_TICKS * SCROLL_SPEED / TICK_HZ
 
@@ -17,11 +17,16 @@ export interface Ghost {
   samples: readonly number[]
 }
 
+// Preserve compatible Diner and Banquet records across the Foundry redesign.
+function version(route: Route) {
+  return route.name === foundry.name ? FOUNDRY_GHOST_VERSION : GHOST_RULES_VERSION
+}
+
 export function matchingGhost(value: unknown, route: Route, startingGrams: number): Ghost | undefined {
   if (!value || typeof value !== 'object') return
   const ghost = value as Partial<Ghost>
   const { served, samples } = ghost
-  if (ghost.version !== GHOST_RULES_VERSION || ghost.course !== route.name
+  if (ghost.version !== version(route) || ghost.course !== route.name
     || ghost.order !== route.number || ghost.seed !== route.seed || ghost.startingGrams !== startingGrams) return
   if (typeof served !== 'number' || !Number.isInteger(served) || served < 1 || served > MAX_G
     || !Array.isArray(samples) || samples.length !== 1 + route.length / spacing || samples[0] !== START_Y
@@ -41,7 +46,7 @@ export function recordGhost(route: Route, start: OrderState, previous?: Ghost) {
       const served = portion(state)!
       if (served <= (best?.served ?? 0)) return
       best = {
-        version: GHOST_RULES_VERSION, course: route.name, order: route.number, seed: route.seed,
+        version: version(route), course: route.name, order: route.number, seed: route.seed,
         startingGrams: start.grams, served, samples,
       }
       return best

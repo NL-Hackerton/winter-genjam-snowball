@@ -62,13 +62,11 @@ export function snowMeter({ grams, y, recovery }: OrderState) {
   }
 }
 
-export function snowball(c: Pen, state: OrderState, wince = false) {
-  const { snow, ring, text, x, y, flash } = snowMeter(state)
-  c.save()
-  c.translate(x, state.y)
+export function scoop(c: Pen, snow: number, wince = false) {
   dot(c, 0, 0, snow + 2.5, plum)
   dot(c, 0, 0, snow, cream)
   c.save()
+  const ring = radius(START_G)
   c.scale(snow / ring, snow / ring)
   path(c, 'M-27 1Q-17 26 11 22Q-17 36 -27 1', mint)
   if (wince) {
@@ -83,6 +81,13 @@ export function snowball(c: Pen, state: OrderState, wince = false) {
   dot(c, -8, 4, 5, peach, 2.8)
   star(c, -14, -13, 7, mint)
   c.restore()
+}
+
+export function snowball(c: Pen, state: OrderState, wince = false) {
+  const { snow, ring, text, x, y, flash } = snowMeter(state)
+  c.save()
+  c.translate(x, state.y)
+  scoop(c, snow, wince)
 
   // At the Diner peak only 0.62 px of snow clears the ring. Keep all the
   // ink inside the 100% circle once the serving grows beyond it.

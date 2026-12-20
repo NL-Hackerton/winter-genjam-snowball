@@ -45,6 +45,7 @@ These are **starting values**. M1 tests flat flight before M2 adds course geomet
 | `DRIFT_PICKUP` | 25 g | Pack once per patch per attempt |
 | `MASS_BASE`, `MASS_SCALE` | 0.55, 0.45 | Relative mass for thrust |
 | `RADIUS_BASE`, `RADIUS_SCALE` | 10, 22 px | Core radius and growth scale |
+| `FOUNDRY_DRAFT_X`, `FOUNDRY_PIPE_GAP` | 470, 170 px | Left edge of the first draft and opening of the first pipe in order 2 |
 | `FINAL_GATE_GAP` | 110 px | Height of the last pipe opening in the Foundry and Banquet |
 | `HIT_DAMAGE`, `HIT_GRACE`, `KICK_SPEED` | 8 g, 45 ticks, 180 px/s | One singe, shared cooldown and push away from heat |
 
@@ -85,10 +86,24 @@ Each campaign order starts with 100 g and lasts 2,700 active ticks. Nine section
 | Order | Section sequence | First lesson and finish |
 | --- | --- | --- |
 | 1 · The Diner | `L D D L F S F L F` | Clear a low flame. Ride both drafts to grow past the 100% ring during the second, within 20 s. A tiny devil taps a spoon against a glass. |
-| 2 · The Foundry | `F L(330) H D P(320) S H P(240,110) F` | Alternate rise and release. A smith catches the serving under striped pipes. |
+| 2 · The Foundry | `D L(330) H D P(320,170) S H P(240,110) F` | The opening draft spans x 470–870. Alternate rise and release. A smith catches the serving under striped pipes. |
 | 3 · The Banquet | `L(330) H X+ P(330) D S X P(215,110) F` | Pack snow low at the first split. At the second, choose the low bypass or climb to the high gate before the giant goblet. |
 
 On the Diner the draft windows are 6.5–8.5 s and 11.5–13.5 s at 200 px/s. Show the crossing in the second draft with the percentage above 100 and the cream edge outside the ring. Save the crossing tick and peak grams with the route trace.
+
+#### Foundry review measurements
+
+[Issue 2.6](issues/2.6.md) replaced the opening flat with a draft before the high flames and widened the first pipe from 150 to 170 px. The second draft and 110 px final opening stay in place. The opening gives 2.35 s to settle before packing. Moving the original draft to the first section at its standard position still melted the beginner at tick 1,974.
+
+Both [M1 controllers](../src/sim/bots.ts) used seed 2026, the same flight constants and y 280 throughout. Ticks count completed simulation steps. Grams below are rounded for reporting only.
+
+| Order and controller | Before 2.6 | After 2.6 |
+| --- | --- | --- |
+| Foundry beginner | 0 g, 8 hits, melted at tick 1,998 | 21.26 g, 5 hits, served at tick 2,700 |
+| Foundry practiced | 25.20 g, 3 hits, served at tick 2,700 | 41.90 g, 2 hits, served at tick 2,700 |
+| Banquet beginner | 0 g, 8 hits, melted at tick 1,790 | 0 g, 8 hits, melted at tick 1,790 |
+
+The [route tests](../src/sim/routes.test.ts) require at least 15 g for the Foundry beginner and a practiced lead of at least 5 g. The Banquet still asks the player to choose a lane. Both saved six-tick routes clear it. These measurements do not establish first-time player difficulty.
 
 ### Night shift
 
@@ -115,7 +130,7 @@ The first melt ends the streak. Rank by customers served, then total grams. In n
 | Catch or melt | Play a scoop into glass or leave an umbrella in a puddle. Show grams, best and Retry immediately. Next leads to ready for the next order. Finish after order 3 prints the receipt. In night shift, a catch offers Next and a melt opens the streak receipt. |
 | Receipt | Print itemized portions, bests, total and a win or loss stamp on cream paper. Offer Play Again, Night Shift and Title. A night receipt shows seed, streak, grams, best, Practice Last, New Shift and Title. Practice ends back at the unchanged receipt. |
 
-Space activates the focused menu action. Make every action tappable. Consume menu presses so they never launch or thrust through an overlay. Capture the play pointer, release on up or cancel and ignore additional fingers. Keep controls usable without hover.
+Cap each flight frame at 100 ms. A gap over 250 ms in flight pauses before any ticks run. The result accepts Space 350 ms after it opens, even if a toggle redraws it. Retry, R and pointer buttons work immediately. Space activates the focused menu action. Make every action tappable. Consume menu presses so they never launch or thrust through an overlay. Capture the play pointer, release on up or cancel and ignore additional fingers. Keep controls usable without hover.
 
 ## Presentation and sound
 
@@ -123,11 +138,13 @@ Use a fixed **960×540** canvas. Scale uniformly to fit the itch iframe, center 
 
 Draw an infernal soda fountain entirely in code. Use plum `#291632` for silhouettes, type and outlines, vermilion `#F04B37` for fire, hot peach `#FFB66B` for warning stripes and sparks, mint `#62EAD6` for drafts and ghost dots, and cream `#FFF5DC` for snow, glass highlights and receipt paper. Give drifts scalloped edges, drafts rising chevrons and danger bars diagonal stripes. Keep these shapes legible with sound off.
 
+Scroll the Diner back bar, Foundry pipes and furnace glow, or Banquet chandeliers and long table behind the route. Night Shift cycles the three backdrops. At the checkered finish, arc the scoop into the glass and count the displayed portion up over 700 ms. Use the final rounded serving for the reaction. Under 25 g the customer sulks, otherwise they grin. A melt leaves an umbrella in a puddle beside the empty glass.
+
 Use **code-drawn lettering**. Draw rounded block capitals with a plum shadow for the title and receipt stamp. Use a compact stroke alphabet with equal-width digits for labels and the HUD so changing percentages stay centered. No font file or network request is needed.
 
 Emit powder downward during thrust and inward on packing. Steam rises on melt and bursts on a hit. Each damaging hit freezes play for 60 ms of real time, then shakes the world up to 4 px for 120 ms. Keep the HUD still. Discard frozen time from the simulation accumulator. Cosmetic randomness must leave the course seed untouched.
 
-Generate cues with ZzFX and one looping **ZzFXM** track for title and flight. Pair a bouncing bass line with short bottle notes and leave room for the whistle. Unlock audio on the first user gesture. Keep just one loop across transitions and retries. Mute silences both music and cues. Unmuting restores a single loop.
+Generate cues with ZzFX and one looping **ZzFXM** track for title and flight. Pair a bouncing bass line with short bottle notes and leave room for the whistle. Unlock audio on the first user gesture. Keep just one loop across transitions and retries. Mute silences both music and cues. Unmuting restores a single loop. Suspend audio while hidden or paused. Resume the same loop only when visible, unpaused and unmuted after interaction.
 
 | Event | Cue |
 | --- | --- |

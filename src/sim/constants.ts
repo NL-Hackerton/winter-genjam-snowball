@@ -1,4 +1,8 @@
 export const TICK_HZ = 60
+export const MAX_FRAME_MS = 100
+export const PAUSE_GAP_MS = 250
+export const RESULT_GUARD_MS = 350
+export const SERVE_MS = 700
 export const SCROLL_SPEED = 200
 export const SECTION_LENGTH = 1000
 export const CEILING_Y = 60
@@ -22,6 +26,8 @@ export const MASS_BASE = 0.55
 export const MASS_SCALE = 0.45
 export const RADIUS_BASE = 10
 export const RADIUS_SCALE = 22
+export const FOUNDRY_DRAFT_X = 470
+export const FOUNDRY_PIPE_GAP = 170
 export const FINAL_GATE_GAP = 110
 export const HIT_DAMAGE = 8
 export const HIT_GRACE = 45
@@ -39,3 +45,4 @@ export const WHISTLE_RANGE_HZ = 660
 export const GHOST_SAMPLE_TICKS = 6
 // Bump when flight rules, sampling or authored course geometry change.
 export const GHOST_RULES_VERSION = 1
+export const FOUNDRY_GHOST_VERSION = 2

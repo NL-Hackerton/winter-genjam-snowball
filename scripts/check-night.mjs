@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { untilResult } from './frames.mjs'
 
 export async function checkNight(page, canvas, reload) {
   const { keyboard, clock } = page
@@ -15,7 +16,7 @@ export async function checkNight(page, canvas, reload) {
   }
   const melt = async () => {
     await keyboard.press('Space')
-    await clock.fastForward(45000)
+    await untilResult(page, canvas)
   }
 
   // Supply repeatable shift seeds through the browser's entropy source.

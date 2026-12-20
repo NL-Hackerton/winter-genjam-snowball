@@ -11,7 +11,7 @@ import { readCampaignGhost, saveCampaignGhost } from './ghostStorage'
 import { readNightBest, saveNightBest } from './nightStorage'
 import { showMenu, type MenuAction, type Screen } from './results'
 import { receipt, resolveResult, startShift } from './sim/campaign'
-import { HIT_STOP_MS } from './sim/constants'
+import { HIT_STOP_MS, MAX_FRAME_MS, PAUSE_GAP_MS, RESULT_GUARD_MS, SERVE_MS } from './sim/constants'
 import { recordGhost } from './sim/ghost'
 import { bestNight, finishNightLeg, nextNightLeg, practiceLast, startNight, type NightShift } from './sim/night'
 import { advanceFrame } from './sim/order'
@@ -33,8 +33,11 @@ class Flight extends Phaser.Scene {
   private panel?: ReturnType<typeof setupTuning>
   private controls!: ReturnType<typeof bindControls>
   private resumedAt?: number
+  private resultAt?: number
+  private animatingResult = false
   private surface!: Phaser.Textures.CanvasTexture
-  private bar!: HTMLCanvasElement
+  private bars = campaign.map(route => backBar(route.number))
+  private bar = this.bars[0]
   private effects?: FlightEffects
   private audio = new Soundtrack(createSink())
 
@@ -48,11 +51,20 @@ class Flight extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale
-    this.bar = backBar()
     this.surface = this.textures.createCanvas('fountain', width, height)!
     this.surface.context.lineCap = this.surface.context.lineJoin = 'round'
     this.add.image(0, 0, this.surface).setOrigin(0)
+    const hide = () => {
+      this.audio.setSuspended(true)
+    }
+    const show = () => {
+      this.audio.setSuspended(this.menu?.screen === 'pause')
+    }
+    this.game.events.on(Phaser.Core.Events.HIDDEN, hide)
+    this.game.events.on(Phaser.Core.Events.VISIBLE, show)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.HIDDEN, hide)
+      this.game.events.off(Phaser.Core.Events.VISIBLE, show)
       this.textures.remove('fountain')
       this.audio.stop()
     })
@@ -101,6 +113,9 @@ class Flight extends Phaser.Scene {
       return false
     }
     if (this.menu) {
+      if (!point && this.resultAt !== undefined && performance.now() - this.resultAt < RESULT_GUARD_MS) {
+        return false
+      }
       const action = point ? this.menu.actionAt(point) : this.menu.primary
       if (action) this.choose(action)
       return false
@@ -122,7 +137,7 @@ class Flight extends Phaser.Scene {
     this.controls.clear()
     this.activeShift.frame.accumulator = 0
     if (this.menu || this.activeShift.frame.order.phase !== 'running') return
-    this.audio.stopPulse()
+    this.audio.setSuspended(true)
     this.openMenu('pause')
   }
 
@@ -150,16 +165,21 @@ class Flight extends Phaser.Scene {
 
   private openMenu(screen: Screen) {
     const c = this.surface.context
-    if (screen === 'pause' || (screen === 'result' && this.effects?.steam)) this.drawWorld()
+    if (screen === 'pause' || this.resultAt !== undefined) this.drawWorld()
     else c.drawImage(this.bar, 0, 0)
-    this.menu = showMenu(c, this.shift, screen, this.nightBest, this.night)
-    this.game.canvas.setAttribute('aria-label', this.menu.description)
+    const progress = this.resultAt === undefined ? 1 : Math.min(1, (performance.now() - this.resultAt) / SERVE_MS)
+    this.animatingResult = progress < 1
+    const menu = showMenu(c, this.shift, screen, this.nightBest, this.night, progress)
+    if (menu.description !== this.menu?.description) this.game.canvas.setAttribute('aria-label', menu.description)
+    this.menu = menu
     this.refresh()
   }
 
   private closeMenu() {
     this.controls.clear()
     this.game.canvas.removeAttribute('aria-label')
+    if (this.menu?.screen === 'pause') this.audio.setSuspended(document.hidden)
+    this.resultAt = undefined
     this.menu = undefined
   }
 
@@ -209,6 +229,7 @@ class Flight extends Phaser.Scene {
       if (this.night) previous = this.night.status === 'practice' ? this.replay?.best : undefined
       this.replay = recordGhost(this.route, this.activeShift.frame.order, previous)
     }
+    this.bar = this.bars[(this.route.number - 1) % this.bars.length]
     this.effects = params.get('effects') === 'off' ? undefined : new FlightEffects()
     this.resumedAt = undefined
     const { dataset } = this.game.canvas
@@ -222,8 +243,10 @@ class Flight extends Phaser.Scene {
     const active = this.activeShift
     const { phase } = active.frame.order
     if (phase === 'melted' || phase === 'finished') {
-      // Results are actionable immediately while the last steam dissipates.
-      if (this.effects?.steam) {
+      if (this.resultAt !== undefined && this.animatingResult) {
+        this.effects?.advance(delta)
+        this.openMenu('result')
+      } else if (this.panel && this.effects?.steam) {
         this.effects.advance(delta)
         this.drawOrder()
       }
@@ -236,6 +259,8 @@ class Flight extends Phaser.Scene {
       delta = Math.min(delta, Math.max(0, time - this.resumedAt))
       this.resumedAt = undefined
     }
+    if (phase === 'running' && delta > PAUSE_GAP_MS) return this.pause()
+    delta = Math.min(delta, MAX_FRAME_MS)
     this.effects?.advance(delta)
     const run = this.panel?.run
     let previous = active.frame.order
@@ -285,7 +310,7 @@ class Flight extends Phaser.Scene {
       ghostPath(c, this.replay.best.samples, state.distance)
     }
     this.effects?.draw(c, state)
-    if (state.grams > 0) snowball(c, state, !!this.effects && state.hit)
+    if (state.grams > 0 && this.resultAt === undefined) snowball(c, state, !!this.effects && state.hit)
     c.restore()
   }
 
@@ -304,7 +329,10 @@ class Flight extends Phaser.Scene {
     const c = this.surface.context
     if (phase === 'finished' || phase === 'melted') {
       this.controls.clear()
-      if (!this.panel) return this.openMenu('result')
+      if (!this.panel) {
+        this.resultAt ??= performance.now()
+        return this.openMenu('result')
+      }
     }
     this.drawWorld()
     if (phase === 'running') hud(c, route, state, this.night)

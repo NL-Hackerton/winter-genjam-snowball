@@ -6,6 +6,7 @@ import type { OrderState } from '../sim/order'
 
 export type Cue = 'bell' | 'draft' | 'drift' | 'hit' | 'melt' | 'catch' | 'win' | 'loss' | 'thrust' | 'low'
 export interface AudioSink {
+  suspend(): void
   resume(): void
   loop(): void
   play(cue: Cue, hz?: number): { stop(): void }
@@ -13,7 +14,9 @@ export interface AudioSink {
 }
 
 export class Soundtrack {
+  private unlocked = false
   private playing = false
+  private suspended = false
   private pulse?: { stop(): void }
   private mode?: 'thrust' | 'low'
   private nextPulse = 0
@@ -21,8 +24,20 @@ export class Soundtrack {
 
   constructor(private sink: AudioSink) {}
 
+  setSuspended(suspended: boolean) {
+    if (this.suspended === suspended) return
+    this.suspended = suspended
+    if (suspended) {
+      this.stopPulse()
+      this.sink.suspend()
+    } else if (this.unlocked) {
+      this.gesture()
+    }
+  }
+
   gesture() {
-    if (this.muted) return
+    this.unlocked = true
+    if (this.muted || this.suspended) return
     this.sink.resume()
     if (!this.playing) {
       this.sink.loop()

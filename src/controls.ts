@@ -93,7 +93,11 @@ export function bindControls(scene: Phaser.Scene, actions: {
   }, { signal })
   canvas.addEventListener('mousedown', event => {
     // Ignore double activation on Next or Retry, but let rapid flight puffs through.
-    if (event.button !== 0 || pointer === undefined || (menuClick && event.detail > 1)) return
+    if (event.button !== 0 || pointer === undefined) return
+    if (menuClick && event.detail > 1) {
+      menuClick = false
+      return
+    }
     press(event)
   }, { signal })
   function end(event: PointerEvent) {

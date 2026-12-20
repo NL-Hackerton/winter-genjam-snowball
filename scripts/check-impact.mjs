@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
+import { frames } from './frames.mjs'
 
 // Hold the same input across any stops encountered inside a scripted span.
 export async function advanceActive(page, canvas, ms) {
   const hits = () => canvas.evaluate(c => Number(c.dataset.hits))
   let count = await hits()
-  await page.clock.fastForward(ms)
+  await frames(page.clock, ms)
   for (let next = await hits(); next > count; next = await hits()) {
-    await page.clock.fastForward((next - count) * 60)
+    await frames(page.clock, (next - count) * 60)
     count = next
   }
 }
@@ -23,9 +24,9 @@ export async function checkImpact(page, canvas, capture) {
     assert.ok(ready.equals(await page.screenshot({ clip })), 'Effects survived retry')
   }
   await keyboard.down('Space')
-  await clock.fastForward(350)
+  await frames(clock, 350)
   await capture('thrust', '3.2')
-  await clock.fastForward(480)
+  await frames(clock, 480)
   const ceiling = await state()
   assert.equal(ceiling.impact.y, 60)
   assert.equal(ceiling.tick, 49)
@@ -33,7 +34,7 @@ export async function checkImpact(page, canvas, capture) {
   await retry()
 
   await keyboard.press('Space')
-  await clock.fastForward(950)
+  await frames(clock, 950)
   const hit = await state()
   assert.equal(hit.tick, 57)
   assert.equal(hit.impact.y, 500)
@@ -51,7 +52,7 @@ export async function checkImpact(page, canvas, capture) {
   assert.ok(before[0].equals(await hud()), 'HUD moved during shake')
   assert.ok(before[1].equals(await percent()), 'Percentage moved during shake')
   assert.ok(!before[2].equals(await world()), 'World did not shake')
-  await clock.fastForward(120)
+  await frames(clock, 120)
   assert.equal((await state()).tick, 64)
   assert.equal(await canvas.getAttribute('data-hits'), '1')
   await retry()

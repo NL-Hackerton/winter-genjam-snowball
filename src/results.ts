@@ -1,4 +1,4 @@
-import { customer } from './art/customer'
+import { delivery } from './art/customer'
 import { button, contains, type Button } from './art/hud'
 import { box, cream, fire, headline, label, labelWidth, mint, path, peach, plum, star, type Pen } from './art/ink'
 import type { Point } from './controls'
@@ -70,7 +70,7 @@ function drawNightReceipt(c: Pen, night: NightShift, best: NightScore) {
   return lines
 }
 
-export function showMenu(c: Pen, shift: Shift, screen: Screen, best?: NightScore, night?: NightShift) {
+export function showMenu(c: Pen, shift: Shift, screen: Screen, best?: NightScore, night?: NightShift, progress = 1) {
   const bill = night ? undefined : receipt(shift)
   const result = orderResult(shift)
   const actions: (Button & { action: MenuAction })[] = []
@@ -80,6 +80,12 @@ export function showMenu(c: Pen, shift: Shift, screen: Screen, best?: NightScore
   box(c, 0, 0, 960, 540, plum + '88')
   if (night?.status === 'receipt') {
     lines = drawNightReceipt(c, night, best!)
+    const grams = portion(night.frame.order)!
+    delivery(c, night.route.number, night.frame.order.y, grams, progress)
+    if (grams) {
+      label(c, 'Practice', 116, 264, 15, mint)
+      label(c, `${Math.floor(grams * progress)} g`, 116, 305, 21, cream, true)
+    }
     add('night', 'New Shift [Space]', 480, 366, 300)
     add('retry', 'Practice Last [R]', 390, 437, 264)
     add('title', 'Title [T]', 622, 437, 156)
@@ -107,23 +113,25 @@ export function showMenu(c: Pen, shift: Shift, screen: Screen, best?: NightScore
       add('again', 'Start [Space]', 480, best ? 278 : 316, 252)
       if (best) add('night', 'Night Shift [N]', 480, 344, 252)
     } else if (night?.status === 'caught') {
-      customer(c, night.route.number, 843, 303, 0.81, true)
+      const grams = portion(night.frame.order)!
+      delivery(c, night.route.number, night.frame.order.y, grams, progress)
       lines = [
-        `Served · ${portion(night.frame.order)} g`,
+        `Served · ${grams} g`,
         `Streak ${night.score.served} · ${night.score.total} g`,
       ]
-      label(c, lines[0], 480, 185, 24, plum, true)
+      label(c, `Served · ${Math.floor(grams * progress)} g`, 480, 185, 24, plum, true)
       label(c, lines[1], 480, 228, 14, plum)
       add('settle', 'Next [Space]', 480, 282, 242)
       add('retry', 'End streak & practice [R]', 480, 348, 390)
     } else if (result) {
       const route = campaign[shift.portions.length]
-      customer(c, route.number, 843, 303, 0.81, result.grams > 0)
+      delivery(c, route.number, shift.frame.order.y, result.grams, progress)
+      const outcome = result.grams ? 'Served' : 'Melted'
       lines = [
-        `${result.grams ? 'Served' : 'Melted'} · ${result.grams} g`,
+        `${outcome} · ${result.grams} g`,
         `${route.name}   /   Best ${result.best} g`,
       ]
-      label(c, lines[0], 480, 208, 24, plum, true)
+      label(c, `${outcome} · ${Math.floor(result.grams * progress)} g`, 480, 208, 24, plum, true)
       label(c, lines[1], 480, 268, 14, plum)
       add('settle', result.last ? 'Finish [Space]' : 'Next [Space]', 574, 342, 242)
       add('retry', 'Retry [R]', 354, 342, 166)
