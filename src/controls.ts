@@ -37,6 +37,7 @@ class FlightInput {
 
 export function bindControls(scene: Phaser.Scene, actions: {
   press: (point?: Point) => boolean
+  touchEnd: () => void
   shortcut: (code: string) => void
   pause: () => void
 }) {
@@ -96,6 +97,8 @@ export function bindControls(scene: Phaser.Scene, actions: {
     press(event)
   }, { signal })
   function end(event: PointerEvent) {
+    // Some browsers only grant audio playback at the end of a touch.
+    if (event.isPrimary && event.type === 'pointerup' && event.pointerType !== 'mouse') actions.touchEnd()
     if (event.pointerId === pointer) releasePointer(event.type !== 'pointerup')
   }
   canvas.addEventListener('pointerup', end, { signal })

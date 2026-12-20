@@ -2,11 +2,13 @@ import Phaser from 'phaser'
 import { customer } from './art/customer'
 import { FlightEffects } from './art/effects'
 import { backBar, course } from './art/fountain'
-import { contains, hud, pause, ready, retry, snowball } from './art/hud'
+import { contains, hud, mute, pause, ready, retry, snowball, soundButton } from './art/hud'
 import { headline, plum } from './art/ink'
+import { Soundtrack } from './audio/soundtrack'
+import { createSink } from './audio/synth'
 import { bindControls, type Point } from './controls'
 import { showMenu, type MenuAction, type Screen } from './results'
-import { resolveResult, startShift } from './sim/campaign'
+import { receipt, resolveResult, startShift } from './sim/campaign'
 import { HIT_STOP_MS } from './sim/constants'
 import { advanceFrame } from './sim/order'
 import { campaign, flat } from './sim/routes'
@@ -25,6 +27,7 @@ class Flight extends Phaser.Scene {
   private surface!: Phaser.Textures.CanvasTexture
   private bar!: HTMLCanvasElement
   private effects?: FlightEffects
+  private audio = new Soundtrack(createSink())
 
   private get route() {
     return tuningMode ? flat : campaign[this.shift.portions.length]
@@ -36,19 +39,26 @@ class Flight extends Phaser.Scene {
     this.surface = this.textures.createCanvas('fountain', width, height)!
     this.surface.context.lineCap = this.surface.context.lineJoin = 'round'
     this.add.image(0, 0, this.surface).setOrigin(0)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.textures.remove('fountain'))
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.textures.remove('fountain')
+      this.audio.stop()
+    })
 
     if (tuningMode) {
       this.panel = setupTuning(this.game.canvas, () => {
         this.closeMenu()
+        this.audio.stopPulse()
         this.shift = startShift()
         this.drawReady()
       })
     }
     this.controls = bindControls(this, {
       press: point => this.press(point),
+      touchEnd: () => this.audio.gesture(),
       pause: () => this.pause(),
       shortcut: code => {
+        if (code === 'KeyM') return this.toggleMute()
+        this.audio.gesture()
         if (code === 'Escape') {
           if (this.menu?.primary === 'resume') this.choose('resume')
           else this.pause()
@@ -64,6 +74,11 @@ class Flight extends Phaser.Scene {
   }
 
   private press(point?: Point) {
+    if (point && contains(mute, point)) {
+      this.toggleMute()
+      return false
+    }
+    this.audio.gesture()
     if (this.menu) {
       const action = point ? this.menu.actionAt(point) : this.menu.primary
       if (action) this.choose(action)
@@ -86,7 +101,19 @@ class Flight extends Phaser.Scene {
     this.controls.clear()
     this.shift.frame.accumulator = 0
     if (this.menu || this.shift.frame.order.phase !== 'running') return
+    this.audio.stopPulse()
     this.openMenu('pause')
+  }
+
+  private toggleMute() {
+    this.audio.toggleMute()
+    if (this.menu) this.openMenu(this.menu.screen)
+    else this.drawOrder()
+  }
+
+  private refresh() {
+    soundButton(this.surface.context, this.audio.muted)
+    this.surface.refresh()
   }
 
   private openMenu(screen: Screen) {
@@ -95,7 +122,7 @@ class Flight extends Phaser.Scene {
     else c.drawImage(this.bar, 0, 0)
     this.menu = showMenu(c, this.shift, screen)
     this.game.canvas.setAttribute('aria-label', this.menu.description)
-    this.surface.refresh()
+    this.refresh()
   }
 
   private closeMenu() {
@@ -116,8 +143,11 @@ class Flight extends Phaser.Scene {
       return
     }
     this.panel?.retry()
+    if (action === 'retry') this.audio.retry()
     this.shift = action === 'again' ? startShift(this.shift.bests) : resolveResult(this.shift, action)
-    if (this.shift.portions.length === campaign.length) {
+    const bill = receipt(this.shift)
+    if (bill) {
+      this.audio.receipt(bill.won)
       this.effects = undefined
       this.openMenu('result')
     } else {
@@ -153,10 +183,13 @@ class Flight extends Phaser.Scene {
     }
     this.effects?.advance(delta)
     const run = this.panel?.run
+    let previous = this.shift.frame.order
     this.shift.frame = advanceFrame(this.shift.frame, delta, this.controls.sample, {
       tuning: run?.tuning,
       hitStopMs: this.effects && HIT_STOP_MS,
       onTick: (held, state, remainingMs) => {
+        this.audio.tick(held, previous, state)
+        previous = state
         run?.onTick(held, state)
         this.effects?.emit(held, state, remainingMs)
       },
@@ -206,7 +239,7 @@ class Flight extends Phaser.Scene {
         else customer(c, route.number, 795, 293, 1.1)
       }
     } else headline(c, phase === 'finished' ? 'Finish' : 'Melted', 480, 272, 32)
-    this.surface.refresh()
+    this.refresh()
   }
 }
 

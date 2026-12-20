@@ -9,7 +9,9 @@
     "test:browser": "npm run build && node scripts/check-browser.mjs"
   },
   "dependencies": {
-    "phaser": "4.3.0"
+    "@zzfx-studio/zzfxm": "0.1.5",
+    "phaser": "4.3.0",
+    "zzfx": "1.4.0"
   },
   "devDependencies": {
     "playwright": "1.66.1",

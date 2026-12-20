@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkAudio, observeAudio } from './check-audio.mjs'
 import { checkControls, checkRestarts } from './check-controls.mjs'
 import { advanceActive, checkImpact } from './check-impact.mjs'
 
@@ -56,6 +57,7 @@ try {
     })
 
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+    await page.addInitScript(observeAudio)
     await page.setContent(`<iframe width="960" height="540" src="${url}"></iframe>`)
     const iframe = page.frameLocator('iframe')
     const canvas = iframe.locator('canvas[data-tick]')
@@ -73,6 +75,7 @@ try {
       return page.screenshot({ clip, path: `docs/captures/${issue}/${name}.png` })
     }
     await capture('diner')
+    await checkAudio(page, canvas, capture)
     await checkImpact(page, canvas, capture)
     const flight = () => canvas.evaluate(({ dataset }) => ({
       tick: Number(dataset.tick), y: Number(dataset.y), grams: Number(dataset.grams),

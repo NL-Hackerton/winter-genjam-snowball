@@ -96,6 +96,7 @@ export function showMenu(c: Pen, shift: Shift, screen: Screen) {
   }
   for (const b of actions) button(c, b, b === actions[0] ? mint : peach, 14)
   return {
+    screen,
     primary: actions[0].action,
     description: [...lines, ...actions.map(b => b.text)].join('\n'),
     actionAt(point: Point) {

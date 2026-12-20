@@ -22,3 +22,5 @@ Only Next and Finish [settle an order](docs/issues/2.4.md). Retry keeps the best
 The [M3 soda fountain and HUD](docs/PLAN.md#m3-juice-and-audio) use code-drawn shapes and lettering. Run `npm run test:browser` to reproduce the [seven visual checks](docs/issues/3.1.md#visual-review), including the cream edge beyond the fixed 100% ring in the second Diner draft.
 
 The same check captures [thrust, packing and impact](docs/issues/3.2.md#visual-review) and replays a two-hit Diner flight with and without effects. Append `?effects=off` to skip particles, hit-stop and shake when comparing runs by active tick.
+
+The first game input unlocks the [ZzFX cues and ZzFXM loop](docs/issues/3.3.md). Press M or tap the speaker to mute both. To hear the same track continue on the title, press Escape during flight and choose Title. Run `npm test -- src/audio` for the cue checks and `npm run test:browser` for [unlock, looping and mute](scripts/check-audio.mjs).

@@ -14,7 +14,19 @@ export interface Button {
 }
 
 export const retry: Button = { x: 73, y: 24, width: 126, height: 40, text: 'Retry [R]' }
-export const pause: Button = { x: 870, y: 24, width: 154, height: 40, text: 'Pause [Esc]' }
+export const pause: Button = { x: 875, y: 24, width: 144, height: 40, text: 'Pause [Esc]' }
+export const mute: Button = { x: 759, y: 24, width: 64, height: 40, text: '' }
+
+export function soundButton(c: Pen, muted: boolean) {
+  button(c, mute, muted ? peach : mint)
+  c.save()
+  c.translate(mute.x, mute.y)
+  path(c, 'M-24 -5H-19L-11 -12V12L-19 5H-24Z', plum)
+  if (muted) path(c, 'M-5 -5L5 5M5 -5L-5 5', '', plum, 3)
+  else path(c, 'M-5 -5Q0 0 -5 5M0 -9Q9 0 0 9', '', plum, 2.5)
+  label(c, 'M', 18, 1, 12, plum)
+  c.restore()
+}
 
 export function contains(b: Button, p: Point) {
   return Math.abs(b.x - p.x) <= b.width / 2 && Math.abs(b.y - p.y) <= b.height / 2
@@ -98,13 +110,13 @@ export function hud(c: Pen, route: Route, state: OrderState) {
   const { name, step } = progress(route, state.distance)
   button(c, retry, peach)
   button(c, pause, peach)
-  label(c, name, 353, 25, 12, cream)
-  label(c, step, 742, 25, 14, cream)
+  label(c, name, 340, 25, 12, cream)
+  label(c, step, 691, 25, 14, cream)
   for (const [i, section] of route.sections.entries()) {
-    const x = 505 + i * 22
+    const x = 482 + i * 20
     const fraction = Math.max(0, Math.min(1, (state.distance - section.x) / section.length))
-    box(c, x, 19, 18, 12, cream + '40', 3)
-    if (fraction) box(c, x, 19, 18 * fraction, 12, mint, 3)
+    box(c, x, 19, 16, 12, cream + '40', 3)
+    if (fraction) box(c, x, 19, 16 * fraction, 12, mint, 3)
   }
 }
 
